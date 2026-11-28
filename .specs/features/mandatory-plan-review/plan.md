@@ -69,8 +69,8 @@ The plan review judges shape only. The fresh non-author criteria review of
 | domain | new term: `## Plan review` receipt - the record in `plan.md` that a non-author review ran, lives beside `## Approval` |
 | stored data | an in-flight feature with `plan.md` and no receipt fails `validate_checks.py`; an already approved one goes back through review and a new approval (AC 16); nothing to migrate, feature directories are transient |
 | consumers | installed projects get the new gate and one plan-review session per feature plan on update, beside the existing criteria review at Checks; a project whose routing table has no verification role, or a host with no fresh-session dispatch, gets `incomplete review` until the user names a reviewer (AC 7); `CHANGELOG.md` records it under `[Unreleased]` Changed |
-| documents listing `validate_checks.py` refusals | `wtk/references/construction-constraints.md`, `README.md`, `wtk-lean/SKILL.md` and the `validate_checks.py` docstring each list its refusals and gain the receipt; `wtk-plan-review/SKILL.md` is the one home of the receipt format |
-| tests | `test_skill_asks_for_reviewers`, `test_lean_plan_offers_review_on_triggers`, `test_lean_plan_no_offer_without_trigger`, `test_lean_plan_offer_adds_no_stop`, `test_skill_merges_and_applies_selected_only` and the "on demand" / "human picks" asserts of `test_plan_review_stage_selectable` in `tools/test_plan_review.py` assert the contract this replaces; each is replaced by a test of the new criterion, a contract update and not test pruning |
+| documents listing `validate_checks.py` refusals | `wtk/references/construction-constraints.md`, `README.md`, `wtk-lean/SKILL.md`, `wtk-lean/references/checks.md`, `wtk-lean/references/build.md` and the `validate_checks.py` docstring each list its refusals and gain the receipt; `wtk-plan-review/SKILL.md` is the one home of the receipt format |
+| tests | `test_skill_asks_for_reviewers`, `test_lean_plan_offers_review_on_triggers`, `test_lean_plan_no_offer_without_trigger`, `test_lean_plan_offer_adds_no_stop`, `test_skill_merges_and_applies_selected_only`, `test_skill_writes_disposition`, `test_skill_reports_incomplete_review` and the "on demand" / "human picks" asserts of `test_plan_review_stage_selectable` in `tools/test_plan_review.py` assert the contract this replaces; each is replaced by a test of the new criterion, a contract update and not test pruning |
 | distribution | `wtk-lean` fixture `plan.md` and `selftest.py` gain the receipt; no new packaged file |
 
 ## Relations
@@ -134,7 +134,7 @@ The gate is a validator exit code, not a sentence.
 **Acceptance Criteria**
 
 16. WHEN the review reports `reviewed` THEN the planner SHALL write the `## Plan review` receipt of door 1 in `plan.md`.
-17. IF a feature has `plan.md` without a `## Plan review` section holding a non-empty `- Reviewer:` line THEN `validate_checks.py` SHALL exit 1 with an error naming the missing `## Plan review` receipt.
+17. IF a feature has `plan.md` without a `## Plan review` section holding a usable `- Reviewer:` value (not empty, blank, `-` or a `<placeholder>`) THEN `validate_checks.py` SHALL exit 1 with an error naming the missing `## Plan review` receipt and the remedy "run `wtk-plan-review` before checks".
 18. WHEN a feature has no `plan.md` THEN `validate_checks.py` SHALL report no plan-review error.
 19. IF `validate_checks.py` refuses a plan that already holds `## Approval` THEN the planner SHALL run `wtk-plan-review`, present the revised plan with its disposition table, and replace `## Approval` only with a new human decision.
 20. WHEN `selftest.py` runs THEN it SHALL exit 0 with mutation cases that remove the receipt and empty its `- Reviewer:` line.
@@ -149,8 +149,8 @@ No document still says the review is on demand, opt-in, or that the human picks 
 
 21. The `plan_review` row and the reviewer-picking exception sentence of `wtk/references/agent-selection.md` SHALL state that the review runs for every Lean feature plan with the default reviewer and that named reviewers replace it.
 22. The `wtk-plan-review` frontmatter description and body, `wtk-lean/SKILL.md`, and the `README.md` skill row SHALL describe the review as a required step of the Lean plan, and `wtk-lean/SKILL.md` SHALL list `wtk-plan-review` in its "Before presenting the plan" commands.
-23. The files `wtk-plan-review/SKILL.md`, `wtk-lean/references/plan.md`, `wtk/references/agent-selection.md` and `README.md` SHALL contain none of these old-rule phrases about plan review: "on demand", "on-demand", "opt-in", "you pick", "human picks", "which items to apply", "selected items", "`findings to select`", "the offer".
-24. The `wtk/references/construction-constraints.md`, `README.md` and `wtk-lean/SKILL.md` lists of `validate_checks.py` refusals and the `validate_checks.py` docstring SHALL name the missing `## Plan review` receipt, and `wtk-plan-review/SKILL.md` SHALL be the only file that defines the receipt format.
+23. The whole of `wtk-plan-review/SKILL.md`, the confirm section of `wtk-lean/references/plan.md`, and each line of `wtk/references/agent-selection.md` and `README.md` that mentions `plan_review`, `wtk-plan-review` or "plan review" SHALL contain none of these old-rule phrases: "on demand", "on-demand", "opt-in", "you pick", "human picks", "the user picks", "the user selects", "pick one or more", "which items to apply", "selected items", "`findings to select`", "the offer", "offers it", "an automatic gate"; `wtk-plan-review/SKILL.md` SHALL not name the outcome `ready`.
+24. The `wtk/references/construction-constraints.md`, `README.md`, `wtk-lean/SKILL.md`, `wtk-lean/references/checks.md` and `wtk-lean/references/build.md` lists of `validate_checks.py` refusals and the `validate_checks.py` docstring SHALL name the missing `## Plan review` receipt, the `wtk-lean/references/checks.md` gate text SHALL link the re-review step of AC 19, and `wtk-plan-review/SKILL.md` SHALL be the only file that defines the receipt format.
 25. The `CHANGELOG.md` SHALL record the change under `[Unreleased]` Changed and SHALL leave the released 6.5.0 entry unchanged.
 26. WHEN `knowledge/wiki/decisions/fix-verification.md` describes plan review THEN it SHALL state the default-reviewer rule in place of "on-demand plan review, whose reviewers the human picks".
 
@@ -203,3 +203,8 @@ No document still says the review is on demand, opt-in, or that the human picks 
 - `.specs/features/mandatory-plan-review/request.md` - the request and the three decisions the maintainer made
 - `.agents/skills/wtk-plan-review/SKILL.md` - the existing opt-in review this makes required
 - `.agents/skills/wtk/references/context-budget.md` - replace rules in their one home instead of adding copies
+- `.agents/skills/wtk/references/agent-selection.md` - the `plan_review` stage and the reviewer-picking exception this replaces
+- `.agents/skills/wtk/references/construction-constraints.md` - the `## Approval` receipt and "not an extra mandatory stop", which the review must respect
+- `.agents/skills/wtk/references/project-requirements.md` - the criteria review that stays separate
+- `.agents/skills/wtk/references/dx.md` - an error names its remedy
+- `knowledge/wiki/decisions/fix-verification.md` - the decision record stating the old rule (AC 26)

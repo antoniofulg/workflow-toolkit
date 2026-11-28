@@ -32,7 +32,7 @@ Proof: `python3 tools/test_plan_review.py -k test_lean_plan_has_no_offer`
 **C4** - With no reviewer named, `wtk-plan-review/SKILL.md` dispatches without asking one reviewer in the routing table's verification role, its risk-area role when the plan touches a fix-verification risk area (PREV-02, AC 4)
 Proof: `python3 tools/test_plan_review.py -k test_skill_dispatches_default_reviewer`
 
-**C5** - Reviewers named in the request are dispatched in place of the default (PREV-02, AC 5)
+**C5** - Reviewers named in the request are dispatched "in place of the default", asserted on the same logical line as "Reviewers named in the request" (PREV-02, AC 5)
 Proof: `python3 tools/test_plan_review.py -k test_skill_dispatches_named_reviewers`
 
 **C6** - A named reviewer that cannot be dispatched is named and never substituted (PREV-02, AC 6)
@@ -53,7 +53,7 @@ Proof: `python3 tools/test_plan_review.py -k test_skill_records_user_owned_findi
 **C11** - Every finding gets one row in the receipt's disposition table `| Finding | Reviewer | Disposition | Changed |` with `applied`, `declined - <reason>` or `question`, and the skill names no `round<N>-disposition.md` file (PREV-02, AC 11)
 Proof: `python3 tools/test_plan_review.py -k test_skill_records_disposition_in_receipt`
 
-**C12** - A findings file missing or invalid after one re-dispatch of that reviewer yields `incomplete review` and no receipt (PREV-02, AC 12)
+**C12** - A findings file missing or invalid after one re-dispatch of that reviewer yields `incomplete review` and no receipt; the skill names the outcome `reviewed` and never the outcome `ready` (PREV-02, AC 12)
 Proof: `python3 tools/test_plan_review.py -k test_skill_reports_incomplete_review`
 
 **C13** - `wtk-lean/references/plan.md` requires the presentation to include the disposition table and each `question` finding (PREV-02, AC 13)
@@ -73,16 +73,16 @@ Proof: `python3 tools/test_plan_review.py -k test_skill_reports_no_plan`
 **C17** - On `reviewed`, the skill has the planner write the `## Plan review` receipt in `plan.md` with `- Reviewer:`, `- Round:`, `- Outcome:` and the disposition table (PREV-03, AC 16, door 1)
 Proof: `python3 tools/test_plan_review.py -k test_skill_defines_receipt`
 
-**C18** - `validate_checks.py` exits 1 and prints "plan.md: no `## Plan review` receipt with a non-empty `- Reviewer:` line" for a feature whose `plan.md` has no `## Plan review` section (PREV-03, AC 17)
+**C18** - `validate_checks.py` exits 1 and prints "plan.md: no `## Plan review` receipt with a non-empty `- Reviewer:` line" and "run `wtk-plan-review` before checks" for a feature whose `plan.md` has no `## Plan review` section (PREV-03, AC 17)
 Proof: `python3 tools/test_tlc_validators.py -k test_checks_rejects_plan_without_plan_review`
 
-**C19** - `validate_checks.py` exits 1 with the same error when `## Plan review` exists and its `- Reviewer:` value is empty (PREV-03, AC 17)
+**C19** - `validate_checks.py` exits 1 with the same error when `## Plan review` exists and its `- Reviewer:` value is each of: empty, spaces, `-`, `<role>` (PREV-03, AC 17)
 Proof: `python3 tools/test_tlc_validators.py -k test_checks_rejects_empty_plan_review_reviewer`
 
-**C20** - `validate_checks.py` prints no `## Plan review` error for a feature with no `plan.md` (PREV-03, AC 18)
+**C20** - `validate_checks.py` prints no `## Plan review` error for a checks-only feature (no `plan.md`, `## Intent` and `## Approval` in `checks.md`), with the same return code as the unchanged fixture (PREV-03, AC 18)
 Proof: `python3 tools/test_tlc_validators.py -k test_checks_only_needs_no_plan_review`
 
-**C21** - `validate_checks.py` prints no `## Plan review` error for the fixture plan holding the receipt (PREV-03, Surface)
+**C21** - `validate_checks.py` prints no `## Plan review` error and returns the fixture's baseline code for the fixture plan holding the receipt (PREV-03, Surface)
 Proof: `python3 tools/test_tlc_validators.py -k test_checks_accepts_recorded_plan_review`
 
 **C22** - When `validate_checks.py` refuses a plan that already holds `## Approval`, `wtk-lean/references/plan.md` has the planner run `wtk-plan-review`, present the revised plan with its disposition table and replace `## Approval` only with a new human decision (PREV-03, AC 19)
@@ -100,10 +100,10 @@ Proof: `python3 tools/test_plan_review.py -k test_plan_review_stage_selectable`
 **C25** - The `wtk-plan-review` description and body, `wtk-lean/SKILL.md` and the `README.md` skill row describe the review as required for every Lean feature plan, and `wtk-lean/SKILL.md` lists `wtk-plan-review` in a "Before presenting the plan" command row (PREV-04, AC 22)
 Proof: `python3 tools/test_plan_review.py -k test_catalog_describes_required_review`
 
-**C26** - None of the nine old-rule phrases appears in a plan-review statement of `wtk-plan-review/SKILL.md`, `wtk-lean/references/plan.md`, `wtk/references/agent-selection.md` or the `README.md` `wtk-plan-review` lines (PREV-04, AC 23)
+**C26** - None of the fourteen old-rule phrases appears in the whole of `wtk-plan-review/SKILL.md`, in the confirm section of `wtk-lean/references/plan.md`, or in any line of `wtk/references/agent-selection.md` or `README.md` that mentions `plan_review`, `wtk-plan-review` or "plan review" (PREV-04, AC 23)
 Proof: `python3 tools/test_plan_review.py -k test_old_rule_phrases_absent`
 
-**C27** - `wtk/references/construction-constraints.md`, `README.md`, `wtk-lean/SKILL.md` and the `validate_checks.py` docstring each name the `## Plan review` receipt among the refusals (PREV-04, AC 24)
+**C27** - `wtk/references/construction-constraints.md`, `README.md`, `wtk-lean/SKILL.md`, `wtk-lean/references/checks.md`, `wtk-lean/references/build.md` and the `validate_checks.py` docstring each name the `## Plan review` receipt among the refusals, and the `wtk-lean/references/checks.md` gate text links the re-review step in `plan.md` (PREV-04, AC 24)
 Proof: `python3 tools/test_plan_review.py -k test_refusal_lists_name_plan_review_receipt`
 
 **C28** - Only `wtk-plan-review/SKILL.md` defines the receipt format: the literal `- Outcome: <applied count> applied` appears in that file and in no other file under `.agents/skills/` outside `wtk-lean/scripts/fixtures/` (PREV-04, AC 24)
@@ -116,14 +116,14 @@ Proof: `python3 tools/test_plan_review.py -k test_changelog_records_required_rev
 
 | Set (size) | Member -> proof | Unproven |
 | --- | --- | --- |
-| `validate_checks.py <feature>` outcomes (3) | `exit 0` receipt present C21 · `exit 0` no `plan.md` C20 · `exit 1` no usable receipt C18, C19 | - |
+| `validate_checks.py <feature>` outcomes (3) | no plan-review error, receipt present C21 · no plan-review error, no `plan.md` C20 · `exit 1` no usable receipt C18, C19 | - |
 | `wtk-plan-review [feature] [--reviewers r1,r2] [--round N]` outcomes (4) | `no plan found` C16 · `incomplete review` no dispatchable reviewer C7 · `incomplete review` invalid findings C12 · `reviewed` C17 | - |
 | door 1 receipt members (4) | `- Reviewer:` C17 · `- Round:` C17 · `- Outcome:` C17 · disposition table C11 | - |
 | dispositions (3) | `applied` C9, C11 · `declined - <reason>` C11 · `question` C10, C11 | - |
-| gate inputs (4) | no section C18 · empty `- Reviewer:` C19 · no `plan.md` C20 · receipt present C21 | - |
-| old-rule phrases (9) | C26, table-driven over all 9: "on demand" · "on-demand" · "opt-in" · "you pick" · "human picks" · "which items to apply" · "selected items" · "`findings to select`" · "the offer" | - |
-| refusal lists (4) | C27, table-driven over all 4: `construction-constraints.md` · `README.md` · `wtk-lean/SKILL.md` · `validate_checks.py` docstring | - |
-| replaced tests (6) | `test_skill_asks_for_reviewers` C4, C16 · `test_lean_plan_offers_review_on_triggers` C1 · `test_lean_plan_no_offer_without_trigger` C2, C3 · `test_lean_plan_offer_adds_no_stop` C3 · `test_skill_merges_and_applies_selected_only` C9 · old asserts of `test_plan_review_stage_selectable` C24 | - |
+| gate inputs (7) | no section C18 · empty C19 · spaces C19 · `-` C19 · `<role>` C19 · no `plan.md` C20 · receipt present C21 | - |
+| old-rule phrases (14) | C26, table-driven over all 14: "on demand" · "on-demand" · "opt-in" · "you pick" · "human picks" · "the user picks" · "the user selects" · "pick one or more" · "which items to apply" · "selected items" · "`findings to select`" · "the offer" · "offers it" · "an automatic gate" | - |
+| refusal lists (6) | C27, table-driven over all 6: `construction-constraints.md` · `README.md` · `wtk-lean/SKILL.md` · `wtk-lean/references/checks.md` · `wtk-lean/references/build.md` · `validate_checks.py` docstring | - |
+| replaced tests (8) | `test_skill_asks_for_reviewers` C4, C16 · `test_lean_plan_offers_review_on_triggers` C1 · `test_lean_plan_no_offer_without_trigger` C2, C3 · `test_lean_plan_offer_adds_no_stop` C3 · `test_skill_merges_and_applies_selected_only` C9 · old asserts of `test_plan_review_stage_selectable` C24 · `test_skill_writes_disposition` C11 · old `ready` asserts of `test_skill_reports_incomplete_review` C12 | - |
 
 - Claims naming an outcome, interface or response shape: C18, C19, C20, C21 - each proof runs
   `validate_checks.py` as a subprocess and asserts its exit code and output
