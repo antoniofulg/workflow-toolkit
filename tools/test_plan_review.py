@@ -186,20 +186,18 @@ def test_skill_rounds_opt_in_and_no_approval() -> None:
 LEAN_PLAN = "wtk-lean/references/plan.md"
 
 
-def test_lean_plan_offers_review_on_triggers() -> None:
-    assert owns(
-        LEAN_PLAN, "offering", "wtk-plan-review", "one line", "naming the triggers that hold",
-        "`Landing` door with a live alternative", "`Relations` changes data that already exists",
-        "`Surface` changes an interface already consumed", "security surface declared at Specify",
-    )
+def test_lean_plan_requires_review() -> None:
+    assert owns(LEAN_PLAN, "Once `validate_plan.py` exits 0", "run [`wtk-plan-review`]", "before the plan is presented")
 
 
-def test_lean_plan_no_offer_without_trigger() -> None:
-    assert owns(LEAN_PLAN, "With no trigger, or for a checks-only feature, offer nothing")
+def test_lean_plan_checks_only_skips_review() -> None:
+    assert owns(LEAN_PLAN, "A checks-only feature runs no plan review")
 
 
-def test_lean_plan_offer_adds_no_stop() -> None:
-    assert owns(LEAN_PLAN, "The offer adds no stop", "one answer may decline the review and approve the plan")
+def test_lean_plan_has_no_offer() -> None:
+    text = (SKILLS / LEAN_PLAN).read_text(encoding="utf-8")
+    for phrase in ("offering", "offer nothing", "The offer adds no stop", "decline the review"):
+        assert phrase not in text, phrase
 
 
 def test_router_routes_plan_review() -> None:
