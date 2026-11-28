@@ -369,6 +369,16 @@ def test_review_output_ignored() -> None:
     assert ignored.returncode == 0
 
 
+def test_changelog_records_required_review() -> None:
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    # Above 6.5.0, not under a literal [Unreleased]: a release renames that heading.
+    newer, released = changelog.split("\n## [6.5.0]", 1)
+    changed = newer.split("### Changed", 1)[1].split("\n### ", 1)[0]
+    assert "`wtk-plan-review` is a required step of every Lean feature plan" in changed
+    section = released.split("\n## [6.3.0]", 1)[1].split("\n## [", 1)[0]
+    assert "`wtk-plan-review` runs an on-demand peer review of an unapproved Lean plan" in section
+
+
 def test_readme_credits_upstream() -> None:
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     paragraph = next(block for block in readme.split("\n\n") if "Pedro Nauck" in block)

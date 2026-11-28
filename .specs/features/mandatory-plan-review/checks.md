@@ -109,7 +109,7 @@ Proof: `python3 tools/test_plan_review.py -k test_refusal_lists_name_plan_review
 **C28** - Only `wtk-plan-review/SKILL.md` defines the receipt format: the literal `- Outcome: <applied count> applied` appears in that file and in no other file under `.agents/skills/` outside `wtk-lean/scripts/fixtures/` (PREV-04, AC 24)
 Proof: `python3 tools/test_plan_review.py -k test_receipt_format_has_one_home`
 
-**C29** - `CHANGELOG.md` records the required plan review under `[Unreleased]` `### Changed`, and the 6.5.0 section still holds its `wtk-plan-review` "on-demand peer review" entry (PREV-04, AC 25)
+**C29** - `CHANGELOG.md` records the required plan review under `### Changed` in the section above 6.5.0 (`[Unreleased]` until a release names it), and the released 6.3.0 section still holds its `wtk-plan-review` "on-demand peer review" entry (PREV-04, AC 25; corrected from "6.5.0": the entry was released in 6.3.0, found at build)
 Proof: `python3 tools/test_plan_review.py -k test_changelog_records_required_review`
 
 ## Coverage
