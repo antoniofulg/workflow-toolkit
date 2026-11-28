@@ -559,7 +559,7 @@ across several routes.
 run [`wtk-plan-review`](../../wtk-plan-review/SKILL.md) before the plan is presented; present it only
 when the review reports `reviewed`. A checks-only feature runs no plan review.
 
-Present the plan and stop. Point at `Flow`, at `Impact`, and at any `Landing` door that still has a
+Present the plan with the review's disposition table and each `question` finding, and stop. Point at `Flow`, at `Impact`, and at any `Landing` door that still has a
 live alternative - those are the three a reviewer would want named, not buried. Where `Relations`
 changes data that already exists or `Surface` changes something already consumed, say that too.
 

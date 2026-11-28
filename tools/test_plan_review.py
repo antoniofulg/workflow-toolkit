@@ -126,13 +126,35 @@ def test_validator_argument_errors_exit_2() -> None:
     assert run("--round", "-1", "some-path.md") == 2
 
 
-def test_skill_asks_for_reviewers() -> None:
-    assert owns(SKILL, "list the reviewers the host can dispatch", "pick one or more", "before any dispatch")
+def test_skill_dispatches_default_reviewer() -> None:
+    assert owns(
+        SKILL, "With no reviewer named in the request", "dispatch without asking",
+        "one reviewer in the verification role of the routing table", "risk-area role",
+        "risk area of [fix verification]",
+    )
+
+
+def test_skill_reports_no_plan() -> None:
     assert owns(SKILL, "no resolvable `plan.md`", "`no plan found`", "dispatch nothing")
 
 
 def test_skill_dispatches_named_reviewers() -> None:
-    assert owns(SKILL, "Reviewers named in the request", "dispatched without asking")
+    assert owns(SKILL, "Reviewers named in the request", "dispatched without asking", "in place of the default")
+
+
+def test_skill_reports_undispatchable_default() -> None:
+    assert owns(
+        SKILL, "no verification role in the routing table", "fresh non-author session",
+        "`incomplete review`", "naming the missing role", "`--reviewers", "write no receipt",
+        "stop before the plan is presented",
+    )
+
+
+def test_skill_brief_overrides_role_format() -> None:
+    assert owns(
+        SKILL, "The brief states", "prompt replaces the role's own report format",
+        "role with no file-write tool", "names the write mechanism",
+    )
 
 
 def test_skill_never_substitutes_reviewer() -> None:
@@ -159,8 +181,9 @@ def test_prompt_template_passes_validator() -> None:
 
 def test_skill_reports_incomplete_review() -> None:
     assert owns(SKILL, "validate_findings.py --round <N> <file>", "on each file")
-    assert owns(SKILL, "missing or invalid file is an incomplete review", "never `ready`")
-    assert owns(SKILL, "`incomplete review` when any file failed", "`ready` only when every file is valid", "reads `readiness: READY`")
+    assert owns(SKILL, "Re-dispatch a reviewer whose file is missing or invalid once", "`incomplete review`", "write no receipt")
+    assert owns(SKILL, "Report `reviewed`")
+    assert "`ready`" not in (SKILLS / SKILL).read_text(encoding="utf-8")
 
 
 def test_prompt_targets_plan_shape() -> None:
@@ -168,14 +191,35 @@ def test_prompt_targets_plan_shape() -> None:
     assert owns(PROMPT, "DO NOT report what `validate_plan.py` already rejects")
 
 
-def test_skill_merges_and_applies_selected_only() -> None:
-    assert owns(SKILL, "one merged list", "tagged `<reviewer> B-001`")
-    assert owns(SKILL, "Edit `plan.md` only for the selected items")
+def test_skill_applies_valid_findings_without_asking() -> None:
+    assert owns(SKILL, "apply each blocker and nit you judge valid to `plan.md`", "without asking the user which to apply")
 
 
-def test_skill_writes_disposition() -> None:
-    assert owns(SKILL, "round<N>-disposition.md", "| Finding | Reviewer | Disposition | Changed |")
-    assert owns(SKILL, "one row per finding", "`applied`", "`declined - <reason>`")
+def test_skill_records_user_owned_finding_as_question() -> None:
+    assert owns(
+        SKILL, "would change a `Landing` row, scope, or another user-owned product decision",
+        "leaves `plan.md` unchanged for that finding", "record it as `question`",
+    )
+
+
+def test_skill_records_disposition_in_receipt() -> None:
+    assert owns(SKILL, "| Finding | Reviewer | Disposition | Changed |")
+    assert owns(
+        SKILL, "Record every finding in one row of this table", "no separate disposition file",
+        "`applied`", "`declined - <reason>`", "`question`",
+    )
+    assert "round<N>-disposition.md" not in (SKILLS / SKILL).read_text(encoding="utf-8")
+
+
+def test_skill_updates_answered_question() -> None:
+    assert owns(
+        SKILL, "When the user answers a `question`", "update its row and the `- Outcome:` counts",
+        "run no new round unless the user asks",
+    )
+
+
+def test_skill_never_writes_approval() -> None:
+    assert owns(SKILL, "never writes the plan's `## Approval` receipt", "never approves")
 
 
 def test_skill_rounds_opt_in_and_no_approval() -> None:
@@ -192,6 +236,10 @@ def test_lean_plan_requires_review() -> None:
 
 def test_lean_plan_checks_only_skips_review() -> None:
     assert owns(LEAN_PLAN, "A checks-only feature runs no plan review")
+
+
+def test_lean_plan_presents_disposition() -> None:
+    assert owns(LEAN_PLAN, "Present the plan with the review's disposition table and each `question` finding")
 
 
 def test_lean_plan_has_no_offer() -> None:
