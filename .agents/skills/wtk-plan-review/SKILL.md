@@ -79,5 +79,5 @@ and the disposition table (the prompt's prior-round slot) and a new `round<N+1>`
 unchanged context is not resent. Preserve earlier round files. The new round updates the receipt's
 `- Round:`, `- Outcome:` and rows.
 
-The revised plan returns to the human approval in `wtk-lean`. A real constraint can block
-readiness; a stylistic preference cannot.
+The revised plan returns to the human approval in `wtk-lean`. A real constraint can stop
+approval; a stylistic preference cannot.

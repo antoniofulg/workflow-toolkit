@@ -219,6 +219,19 @@ class WorkflowValidatorTests(unittest.TestCase):
             self.assertIn(self.PLAN_REVIEW_ERROR, result.stdout)
             self.assertIn("run `wtk-plan-review` before checks", result.stdout)
 
+    def test_checks_rejects_plan_without_plan_review_despite_reviewer_elsewhere(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            plan = scaffold(root) / "plan.md"
+            source = plan.read_text(encoding="utf-8")
+            plan.write_text(
+                source[:source.index("## Plan review")] + "## Approval\n\n- Reviewer: verifier\n"
+                + source[source.index("## Approval") + len("## Approval\n"):], encoding="utf-8",
+            )
+            result = run_gate(root, "validate_checks")
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn(self.PLAN_REVIEW_ERROR, result.stdout)
+
     def test_checks_rejects_empty_plan_review_reviewer(self) -> None:
         for reviewer in ("- Reviewer:", "- Reviewer:   ", "- Reviewer: -", "- Reviewer: <role>"):
             with self.subTest(reviewer=reviewer), tempfile.TemporaryDirectory() as raw:

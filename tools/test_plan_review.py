@@ -243,7 +243,7 @@ def test_skill_never_writes_approval() -> None:
     assert owns(SKILL, "never writes the plan's `## Approval` receipt", "never approves")
 
 
-def test_skill_rounds_opt_in_and_no_approval() -> None:
+def test_skill_rounds_on_request_and_no_approval() -> None:
     assert owns(SKILL, "Run another round only when the user asks", "the changed plan", "the prior findings", "the disposition")
     assert owns(SKILL, "never writes the plan's `## Approval` receipt")
 
@@ -376,7 +376,11 @@ def test_changelog_records_required_review() -> None:
     changed = newer.split("### Changed", 1)[1].split("\n### ", 1)[0]
     assert "`wtk-plan-review` is a required step of every Lean feature plan" in changed
     section = released.split("\n## [6.3.0]", 1)[1].split("\n## [", 1)[0]
-    assert "`wtk-plan-review` runs an on-demand peer review of an unapproved Lean plan" in section
+    assert (
+        "- `wtk-plan-review` runs an on-demand peer review of an unapproved Lean plan with reviewers the user picks;\n"
+        "  `validate_findings.py` rejects a missing or malformed findings file, and `wtk-lean` offers the review when\n"
+        "  the plan is risky. The full WTK set is now 16 skills.\n"
+    ) in section
 
 
 def test_readme_credits_upstream() -> None:
