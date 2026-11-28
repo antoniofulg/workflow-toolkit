@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import ast
 import json
 import re
 import subprocess
@@ -10,7 +11,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from test_phase_skills import ROOT, SKILLS, owns
+from test_phase_skills import ROOT, SKILLS, blocks, frontmatter, owns
 
 SKILL = "wtk-plan-review/SKILL.md"
 PROMPT = "wtk-plan-review/references/reviewer-prompt.md"
@@ -126,13 +127,35 @@ def test_validator_argument_errors_exit_2() -> None:
     assert run("--round", "-1", "some-path.md") == 2
 
 
-def test_skill_asks_for_reviewers() -> None:
-    assert owns(SKILL, "list the reviewers the host can dispatch", "pick one or more", "before any dispatch")
+def test_skill_dispatches_default_reviewer() -> None:
+    assert owns(
+        SKILL, "With no reviewer named in the request", "dispatch without asking",
+        "one reviewer in the verification role of the routing table", "risk-area role",
+        "risk area of [fix verification]",
+    )
+
+
+def test_skill_reports_no_plan() -> None:
     assert owns(SKILL, "no resolvable `plan.md`", "`no plan found`", "dispatch nothing")
 
 
 def test_skill_dispatches_named_reviewers() -> None:
-    assert owns(SKILL, "Reviewers named in the request", "dispatched without asking")
+    assert owns(SKILL, "Reviewers named in the request", "dispatched without asking", "in place of the default")
+
+
+def test_skill_reports_undispatchable_default() -> None:
+    assert owns(
+        SKILL, "no verification role in the routing table", "fresh non-author session",
+        "`incomplete review`", "naming the missing role", "`--reviewers", "write no receipt",
+        "stop before the plan is presented",
+    )
+
+
+def test_skill_brief_overrides_role_format() -> None:
+    assert owns(
+        SKILL, "The brief states", "prompt replaces the role's own report format",
+        "role with no file-write tool", "names the write mechanism",
+    )
 
 
 def test_skill_never_substitutes_reviewer() -> None:
@@ -159,8 +182,9 @@ def test_prompt_template_passes_validator() -> None:
 
 def test_skill_reports_incomplete_review() -> None:
     assert owns(SKILL, "validate_findings.py --round <N> <file>", "on each file")
-    assert owns(SKILL, "missing or invalid file is an incomplete review", "never `ready`")
-    assert owns(SKILL, "`incomplete review` when any file failed", "`ready` only when every file is valid", "reads `readiness: READY`")
+    assert owns(SKILL, "Re-dispatch a reviewer whose file is missing or invalid once", "`incomplete review`", "write no receipt")
+    assert owns(SKILL, "Report `reviewed`")
+    assert "`ready`" not in (SKILLS / SKILL).read_text(encoding="utf-8")
 
 
 def test_prompt_targets_plan_shape() -> None:
@@ -168,17 +192,58 @@ def test_prompt_targets_plan_shape() -> None:
     assert owns(PROMPT, "DO NOT report what `validate_plan.py` already rejects")
 
 
-def test_skill_merges_and_applies_selected_only() -> None:
-    assert owns(SKILL, "one merged list", "tagged `<reviewer> B-001`")
-    assert owns(SKILL, "Edit `plan.md` only for the selected items")
+def test_skill_applies_valid_findings_without_asking() -> None:
+    assert owns(SKILL, "apply each blocker and nit you judge valid to `plan.md`", "without asking the user which to apply")
 
 
-def test_skill_writes_disposition() -> None:
-    assert owns(SKILL, "round<N>-disposition.md", "| Finding | Reviewer | Disposition | Changed |")
-    assert owns(SKILL, "one row per finding", "`applied`", "`declined - <reason>`")
+def test_skill_records_user_owned_finding_as_question() -> None:
+    assert owns(
+        SKILL, "would change a `Landing` row, scope, or another user-owned product decision",
+        "leaves `plan.md` unchanged for that finding", "record it as `question`",
+    )
 
 
-def test_skill_rounds_opt_in_and_no_approval() -> None:
+def test_skill_records_disposition_in_receipt() -> None:
+    assert owns(SKILL, "| Finding | Reviewer | Disposition | Changed |")
+    assert owns(
+        SKILL, "Record every finding in one row of this table", "no separate disposition file",
+        "`applied`", "`declined - <reason>`", "`question`",
+    )
+    assert "round<N>-disposition.md" not in (SKILLS / SKILL).read_text(encoding="utf-8")
+
+
+def test_skill_updates_answered_question() -> None:
+    assert owns(
+        SKILL, "When the user answers a `question`", "update its row and the `- Outcome:` counts",
+        "run no new round unless the user asks",
+    )
+
+
+def test_skill_defines_receipt() -> None:
+    assert owns(SKILL, "On `reviewed`", "write this `## Plan review` receipt in `plan.md`")
+    assert owns(SKILL, "- Reviewer: <role or name, resolved model when exposed>")
+    assert owns(SKILL, "- Round: <N>")
+    assert owns(SKILL, "- Outcome: <applied count> applied, <declined count> declined, <question count> for the user")
+    assert owns(SKILL, "| Finding | Reviewer | Disposition | Changed |")
+
+
+def test_selftest_mutates_plan_review_receipt() -> None:
+    sys.path.insert(0, str(SKILLS / "wtk-lean/scripts"))
+    import selftest
+
+    fixture = (SKILLS / "wtk-lean/scripts/fixtures/plan.md").read_text(encoding="utf-8")
+    cases = {desc: (validator, artifact, mutate, code) for validator, artifact, desc, mutate, code, _ in selftest.CASES}
+    for desc in ("remove the plan review receipt", "empty plan review reviewer"):
+        validator, artifact, mutate, code = cases[desc]
+        assert (validator, artifact, code) == ("validate_checks", "plan.md", 1), desc
+        assert mutate(fixture) != fixture, desc
+
+
+def test_skill_never_writes_approval() -> None:
+    assert owns(SKILL, "never writes the plan's `## Approval` receipt", "never approves")
+
+
+def test_skill_rounds_on_request_and_no_approval() -> None:
     assert owns(SKILL, "Run another round only when the user asks", "the changed plan", "the prior findings", "the disposition")
     assert owns(SKILL, "never writes the plan's `## Approval` receipt")
 
@@ -186,20 +251,30 @@ def test_skill_rounds_opt_in_and_no_approval() -> None:
 LEAN_PLAN = "wtk-lean/references/plan.md"
 
 
-def test_lean_plan_offers_review_on_triggers() -> None:
+def test_lean_plan_requires_review() -> None:
+    assert owns(LEAN_PLAN, "Once `validate_plan.py` exits 0", "run [`wtk-plan-review`]", "before the plan is presented")
+
+
+def test_lean_plan_checks_only_skips_review() -> None:
+    assert owns(LEAN_PLAN, "A checks-only feature runs no plan review")
+
+
+def test_lean_plan_presents_disposition() -> None:
+    assert owns(LEAN_PLAN, "Present the plan with the review's disposition table and each `question` finding")
+
+
+def test_lean_plan_rereviews_approved_plan() -> None:
     assert owns(
-        LEAN_PLAN, "offering", "wtk-plan-review", "one line", "naming the triggers that hold",
-        "`Landing` door with a live alternative", "`Relations` changes data that already exists",
-        "`Surface` changes an interface already consumed", "security surface declared at Specify",
+        LEAN_PLAN, "When `validate_checks.py` refuses a plan that already holds `## Approval`",
+        "run `wtk-plan-review`", "present the revised plan with its disposition table",
+        "replace `## Approval` only with a new human decision",
     )
 
 
-def test_lean_plan_no_offer_without_trigger() -> None:
-    assert owns(LEAN_PLAN, "With no trigger, or for a checks-only feature, offer nothing")
-
-
-def test_lean_plan_offer_adds_no_stop() -> None:
-    assert owns(LEAN_PLAN, "The offer adds no stop", "one answer may decline the review and approve the plan")
+def test_lean_plan_has_no_offer() -> None:
+    text = (SKILLS / LEAN_PLAN).read_text(encoding="utf-8")
+    for phrase in ("offering", "offer nothing", "The offer adds no stop", "decline the review"):
+        assert phrase not in text, phrase
 
 
 def test_router_routes_plan_review() -> None:
@@ -207,7 +282,9 @@ def test_router_routes_plan_review() -> None:
 
 
 def test_plan_review_stage_selectable() -> None:
-    assert owns("wtk/references/agent-selection.md", "`plan_review`", "`wtk-plan-review`", "on demand", "human picks")
+    selection = "wtk/references/agent-selection.md"
+    assert owns(selection, "| `plan_review` |", "`wtk-plan-review`", "every Lean feature plan", "default reviewer", "named reviewers replace it")
+    assert owns(selection, "`plan_review` runs for every Lean feature plan", "default reviewer", "named reviewers replace it")
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp).resolve()
         for command in (["init", "-q"], ["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "init"]):
@@ -229,6 +306,60 @@ def test_plan_review_stage_selectable() -> None:
         assert json.loads(result.stdout)["stages"] == {"plan_review": row}
 
 
+README = "../../README.md"
+OLD_RULE_PHRASES = (
+    "on demand", "on-demand", "opt-in", "you pick", "human picks", "the user picks", "the user selects",
+    "pick one or more", "which items to apply", "selected items", "`findings to select`", "the offer",
+    "offers it", "an automatic gate",
+)
+
+
+def test_catalog_describes_required_review() -> None:
+    description = frontmatter(SKILLS / SKILL)["description"]
+    assert "required" in description and "every Lean feature plan" in description, description
+    assert owns(SKILL, "Every Lean feature plan runs this review", "before it is presented")
+    assert owns("wtk-lean/SKILL.md", "Every feature plan then passes the required", "`wtk-plan-review`")
+    assert owns("wtk-lean/SKILL.md", "| Before presenting the plan |", "`wtk-plan-review`")
+    assert owns(README, "| `wtk-plan-review` |", "every Lean feature plan", "required step of the Lean plan")
+
+
+def test_old_rule_phrases_absent() -> None:
+    lean_plan = (SKILLS / LEAN_PLAN).read_text(encoding="utf-8")
+    confirm = lean_plan.split("## Then confirm, and only then write checks", 1)[1].split("\n## ", 1)[0]
+    targets = {SKILL: (SKILLS / SKILL).read_text(encoding="utf-8"), f"{LEAN_PLAN} confirm": confirm}
+    for relative in ("wtk/references/agent-selection.md", README):
+        mentions = [block for block in blocks(relative)
+                    if any(name in block.lower() for name in ("plan_review", "wtk-plan-review", "plan review"))]
+        assert mentions, relative
+        targets[relative] = "\n".join(mentions)
+    for target, text in targets.items():
+        for phrase in OLD_RULE_PHRASES:
+            assert phrase.lower() not in text.lower(), f"{target}: {phrase}"
+
+
+def test_refusal_lists_name_plan_review_receipt() -> None:
+    for relative in (
+        "wtk/references/construction-constraints.md", README, "wtk-lean/SKILL.md",
+        "wtk-lean/references/checks.md", "wtk-lean/references/build.md",
+    ):
+        assert owns(relative, "refuses", "`## Plan review` receipt"), relative
+    script = (SKILLS / "wtk-lean/scripts/validate_checks.py").read_text(encoding="utf-8")
+    assert "`## Plan review` receipt" in ast.get_docstring(ast.parse(script))
+    assert owns("wtk-lean/references/checks.md", "`## Plan review` receipt", "(plan.md#then-confirm-and-only-then-write-checks)")
+    assert "## Then confirm, and only then write checks" in (SKILLS / LEAN_PLAN).read_text(encoding="utf-8")
+
+
+def test_receipt_format_has_one_home() -> None:
+    literal = "- Outcome: <applied count> applied"
+    fixtures = SKILLS / "wtk-lean/scripts/fixtures"
+    homes = {
+        path.relative_to(SKILLS).as_posix() for path in SKILLS.rglob("*")
+        if path.is_file() and fixtures not in path.parents
+        and literal in path.read_text(encoding="utf-8", errors="ignore")
+    }
+    assert homes == {SKILL}, homes
+
+
 def test_review_output_ignored() -> None:
     lines = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
     assert ".wtk-plan-review/*" in lines
@@ -236,6 +367,20 @@ def test_review_output_ignored() -> None:
         ["git", "-C", str(ROOT), "check-ignore", "-q", ".wtk-plan-review/demo/round1-reviewer.md"],
     )
     assert ignored.returncode == 0
+
+
+def test_changelog_records_required_review() -> None:
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    # Above 6.5.0, not under a literal [Unreleased]: a release renames that heading.
+    newer, released = changelog.split("\n## [6.5.0]", 1)
+    changed = newer.split("### Changed", 1)[1].split("\n### ", 1)[0]
+    assert "`wtk-plan-review` is a required step of every Lean feature plan" in changed
+    section = released.split("\n## [6.3.0]", 1)[1].split("\n## [", 1)[0]
+    assert (
+        "- `wtk-plan-review` runs an on-demand peer review of an unapproved Lean plan with reviewers the user picks;\n"
+        "  `validate_findings.py` rejects a missing or malformed findings file, and `wtk-lean` offers the review when\n"
+        "  the plan is risky. The full WTK set is now 16 skills.\n"
+    ) in section
 
 
 def test_readme_credits_upstream() -> None:

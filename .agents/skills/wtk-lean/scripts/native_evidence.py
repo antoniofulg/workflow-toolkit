@@ -57,6 +57,38 @@ def intent_errors(checks_path):
 
 
 APPROVAL_DECISION_RE = re.compile(r"^\s*[-*]\s*\**Decision\**\s*:\s*(.*)$", re.IGNORECASE)
+PLAN_REVIEW_REVIEWER_RE = re.compile(r"^\s*[-*]\s*\**Reviewer\**\s*:\s*(.*)$", re.IGNORECASE)
+
+
+def section_field(path, section, field_re):
+    """The last `field_re` value inside the level-1/2 `section` of `path`, outside fences; "" when absent."""
+    with open(path, encoding="utf-8") as source:
+        lines = unfenced_lines(source.read())
+    inside, value = False, ""
+    for line in lines:
+        heading = re.match(r"^(#{1,6})\s+(.+?)\s*#*\s*$", line)
+        if heading and len(heading[1]) <= 2:
+            inside = heading[2].lower() == section
+        elif inside:
+            match = field_re.match(line)
+            if match:
+                value = match[1]
+    return value
+
+
+def plan_review_errors(checks_path):
+    """A feature plan is gated on its review receipt: `## Plan review` with a usable `- Reviewer:`.
+
+    Checks-only work has no plan.md and runs no plan review. Whether the review was adequate stays
+    the Verifier's judgment.
+    """
+    plan_path = os.path.join(os.path.dirname(os.path.abspath(checks_path)), "plan.md")
+    if not os.path.isfile(plan_path) or usable_value(section_field(plan_path, "plan review", PLAN_REVIEW_REVIEWER_RE)):
+        return []
+    return [
+        "plan.md: no `## Plan review` receipt with a non-empty `- Reviewer:` line - "
+        "run `wtk-plan-review` before checks"
+    ]
 
 
 def approval_errors(checks_path):
@@ -69,20 +101,7 @@ def approval_errors(checks_path):
     folder = os.path.dirname(os.path.abspath(checks_path))
     plan_path = os.path.join(folder, "plan.md")
     owner = plan_path if os.path.isfile(plan_path) else checks_path
-    if not os.path.isfile(owner):
-        return []
-    with open(owner, encoding="utf-8") as source:
-        lines = unfenced_lines(source.read())
-    in_approval, decision = False, ""
-    for line in lines:
-        heading = re.match(r"^(#{1,6})\s+(.+?)\s*#*\s*$", line)
-        if heading and len(heading[1]) <= 2:
-            in_approval = heading[2].lower() == "approval"
-        elif in_approval:
-            match = APPROVAL_DECISION_RE.match(line)
-            if match:
-                decision = match[1]
-    if usable_value(decision):
+    if not os.path.isfile(owner) or usable_value(section_field(owner, "approval", APPROVAL_DECISION_RE)):
         return []
     return [
         f"{os.path.basename(owner)}: no `## Approval` receipt with a non-empty `- Decision:` line - "

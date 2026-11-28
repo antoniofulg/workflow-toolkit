@@ -206,6 +206,71 @@ class WorkflowValidatorTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertNotIn("Approval", result.stdout)
 
+    PLAN_REVIEW_ERROR = "plan.md: no `## Plan review` receipt with a non-empty `- Reviewer:` line"
+
+    def test_checks_rejects_plan_without_plan_review(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            plan = scaffold(root) / "plan.md"
+            source = plan.read_text(encoding="utf-8")
+            plan.write_text(source[:source.index("## Plan review")] + source[source.index("## Approval"):], encoding="utf-8")
+            result = run_gate(root, "validate_checks")
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn(self.PLAN_REVIEW_ERROR, result.stdout)
+            self.assertIn("run `wtk-plan-review` before checks", result.stdout)
+
+    def test_checks_rejects_plan_without_plan_review_despite_reviewer_elsewhere(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            plan = scaffold(root) / "plan.md"
+            source = plan.read_text(encoding="utf-8")
+            plan.write_text(
+                source[:source.index("## Plan review")] + "## Approval\n\n- Reviewer: verifier\n"
+                + source[source.index("## Approval") + len("## Approval\n"):], encoding="utf-8",
+            )
+            result = run_gate(root, "validate_checks")
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn(self.PLAN_REVIEW_ERROR, result.stdout)
+
+    def test_checks_rejects_empty_plan_review_reviewer(self) -> None:
+        for reviewer in ("- Reviewer:", "- Reviewer:   ", "- Reviewer: -", "- Reviewer: <role>"):
+            with self.subTest(reviewer=reviewer), tempfile.TemporaryDirectory() as raw:
+                root = Path(raw)
+                plan = scaffold(root) / "plan.md"
+                source = plan.read_text(encoding="utf-8")
+                line = next(ln for ln in source.splitlines() if ln.startswith("- Reviewer:"))
+                plan.write_text(source.replace(line, reviewer), encoding="utf-8")
+                result = run_gate(root, "validate_checks")
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn(self.PLAN_REVIEW_ERROR, result.stdout)
+                self.assertIn("run `wtk-plan-review` before checks", result.stdout)
+
+    def test_checks_only_needs_no_plan_review(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            baseline_root = Path(raw) / "baseline"
+            scaffold(baseline_root)
+            baseline = run_gate(baseline_root, "validate_checks").returncode
+            root = Path(raw) / "checks-only"
+            feature = scaffold(root)
+            plan = (feature / "plan.md").read_text(encoding="utf-8")
+            receipt = plan[plan.index("## Approval"):plan.index("## Problem")]
+            (feature / "plan.md").unlink()
+            checks = feature / "checks.md"
+            checks.write_text(checks.read_text(encoding="utf-8") + "\n" + receipt, encoding="utf-8")
+            self.assertIn("## Intent", checks.read_text(encoding="utf-8"))
+            result = run_gate(root, "validate_checks")
+            self.assertEqual(result.returncode, baseline, result.stdout + result.stderr)
+            self.assertNotIn("## Plan review", result.stdout)
+
+    def test_checks_accepts_recorded_plan_review(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            plan = scaffold(root) / "plan.md"
+            self.assertIn("## Plan review", plan.read_text(encoding="utf-8"))
+            baseline = run_gate(root, "validate_checks")
+            self.assertNotIn("## Plan review", baseline.stdout)
+            self.assertEqual(baseline.returncode, 0, baseline.stdout + baseline.stderr)
+
     def test_checks_rejects_missing_request_record(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
             root = Path(raw)
