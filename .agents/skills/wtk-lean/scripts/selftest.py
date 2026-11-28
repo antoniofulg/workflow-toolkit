@@ -73,6 +73,12 @@ CASES = [
     ("validate_checks", "plan.md", "empty approval decision",
      lambda s: re.sub(r"- Decision:[^\n]*", "- Decision:", s, count=1),
      1, "non-empty `- Decision:`"),
+    ("validate_checks", "plan.md", "remove the plan review receipt",
+     lambda s: re.sub(r"## Plan review\n.*?\n## Approval", "## Approval", s, flags=re.S),
+     1, "no `## Plan review` receipt"),
+    ("validate_checks", "plan.md", "empty plan review reviewer",
+     lambda s: re.sub(r"- Reviewer:[^\n]*", "- Reviewer:", s, count=1),
+     1, "non-empty `- Reviewer:`"),
 
     ("validate_checks", "request.md", "empty the request record",
      lambda s: "",

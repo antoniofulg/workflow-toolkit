@@ -1,5 +1,15 @@
 # Dunning on failed charge
 
+## Plan review
+
+- Reviewer: verifier (fixture-model)
+- Round: 1
+- Outcome: 1 applied, 0 declined, 0 for the user
+
+| Finding | Reviewer | Disposition | Changed |
+| --- | --- | --- | --- |
+| B-001 replayed delivery has no response code | verifier | applied | Surface, Landing door 4 |
+
 ## Approval
 
 - Decision: User approved the dunning plan in TLC-412 comment 7.

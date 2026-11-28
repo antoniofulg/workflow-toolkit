@@ -563,6 +563,10 @@ Present the plan with the review's disposition table and each `question` finding
 live alternative - those are the three a reviewer would want named, not buried. Where `Relations`
 changes data that already exists or `Surface` changes something already consumed, say that too.
 
+When `validate_checks.py` refuses a plan that already holds `## Approval` for its missing review,
+run `wtk-plan-review`, present the revised plan with its disposition table, and replace
+`## Approval` only with a new human decision.
+
 Then continue into [checks.md](checks.md). Every interface's outcomes, every door, and every entity
 here owes a set row or a check there - that derivation is the next step's job, and it is the one
 that catches what this file left implicit.

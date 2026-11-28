@@ -218,6 +218,26 @@ def test_skill_updates_answered_question() -> None:
     )
 
 
+def test_skill_defines_receipt() -> None:
+    assert owns(SKILL, "On `reviewed`", "write this `## Plan review` receipt in `plan.md`")
+    assert owns(SKILL, "- Reviewer: <role or name, resolved model when exposed>")
+    assert owns(SKILL, "- Round: <N>")
+    assert owns(SKILL, "- Outcome: <applied count> applied, <declined count> declined, <question count> for the user")
+    assert owns(SKILL, "| Finding | Reviewer | Disposition | Changed |")
+
+
+def test_selftest_mutates_plan_review_receipt() -> None:
+    sys.path.insert(0, str(SKILLS / "wtk-lean/scripts"))
+    import selftest
+
+    fixture = (SKILLS / "wtk-lean/scripts/fixtures/plan.md").read_text(encoding="utf-8")
+    cases = {desc: (validator, artifact, mutate, code) for validator, artifact, desc, mutate, code, _ in selftest.CASES}
+    for desc in ("remove the plan review receipt", "empty plan review reviewer"):
+        validator, artifact, mutate, code = cases[desc]
+        assert (validator, artifact, code) == ("validate_checks", "plan.md", 1), desc
+        assert mutate(fixture) != fixture, desc
+
+
 def test_skill_never_writes_approval() -> None:
     assert owns(SKILL, "never writes the plan's `## Approval` receipt", "never approves")
 
@@ -240,6 +260,14 @@ def test_lean_plan_checks_only_skips_review() -> None:
 
 def test_lean_plan_presents_disposition() -> None:
     assert owns(LEAN_PLAN, "Present the plan with the review's disposition table and each `question` finding")
+
+
+def test_lean_plan_rereviews_approved_plan() -> None:
+    assert owns(
+        LEAN_PLAN, "When `validate_checks.py` refuses a plan that already holds `## Approval`",
+        "run `wtk-plan-review`", "present the revised plan with its disposition table",
+        "replace `## Approval` only with a new human decision",
+    )
 
 
 def test_lean_plan_has_no_offer() -> None:
