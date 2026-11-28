@@ -3,7 +3,7 @@ name: wtk-plan-review
 description: Run the required non-author review of every Lean feature plan before its approval - dispatch the default reviewer, apply the valid findings, record the receipt in plan.md. Use when a wtk-lean plan passes validate_plan.py or when asked to peer review the plan; not implementation review, checks-only work, or plan approval.
 license: CC-BY-4.0
 metadata:
-  version: '6.5.0'
+  version: '6.6.0'
 ---
 
 # Plan review

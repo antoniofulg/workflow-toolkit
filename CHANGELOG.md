@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [6.6.0] - 2026-11-28
+
 ### Changed
 
 - `wtk-plan-review` is a required step of every Lean feature plan: after `validate_plan.py` passes, the
