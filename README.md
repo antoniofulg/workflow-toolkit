@@ -24,7 +24,7 @@ unit; phase skills are listed for discoverability and are not a supported subset
 | `wtk-knowledge-check` | Check a project's optional `knowledge/` bundle. |
 | `wtk-qa`, `wtk-qa-plan`, `wtk-qa-execute` | Plan and execute user-visible QA. |
 | `wtk-deep-review` | Run an independent implementation review. |
-| `wtk-plan-review` | Peer review an unapproved Lean plan with reviewers you pick. |
+| `wtk-plan-review` | Review every Lean feature plan before approval, a required step of the Lean plan. |
 | `wtk-ship` | Close and deliver proven work when the project authorizes it. |
 
 The canonical source paths are the `.agents/skills/<name>/` directories in this repository.
@@ -228,8 +228,8 @@ The project decides its validation command, provider route, QA adapter, and deli
 Feature approval is separate from execution settings: record who approved which revision and scope
 in the native plan/task `## Approval`, in the receiving turn, as
 [construction constraints](.agents/skills/wtk/references/construction-constraints.md#native-feature-approval)
-describes. Lean's `validate_checks.py` refuses a feature with no `request.md` or whose receipt has no non-empty
-`Decision`; the
+describes. Lean's `validate_checks.py` refuses a feature with no `request.md`, whose receipt has no non-empty
+`Decision`, or whose `plan.md` has no `## Plan review` receipt; the
 Verifier confirms who approved which revision. Local edits/commits do not authorize remote delivery.
 
 Live recovery records decisions immediately, dispatch intent before send, and actual host identity

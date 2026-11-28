@@ -279,8 +279,9 @@ Add `--execute` before the first change of the build (see [build.md](build.md)).
 no `Run` line or pass line, a missing `Build:` line, a missing `Risk:` line under `standard` or `ui`, duplicate ids,
 incomplete coverage, missing swept dimensions or profile. It warns on a proof without a test
 selector, vague claims and a plan Surface interface absent from checks. It refuses a missing `request.md`, a missing
-[`## Approval` receipt](../../wtk/references/construction-constraints.md#native-feature-approval) or
-an empty `Decision`. It does not judge who approved or proof adequacy; the independent review
+[`## Approval` receipt](../../wtk/references/construction-constraints.md#native-feature-approval),
+an empty `Decision`, or a `plan.md` with no `## Plan review` receipt; an approved plan it refuses for
+that goes back through [the plan review](plan.md#then-confirm-and-only-then-write-checks). It does not judge who approved or proof adequacy; the independent review
 retains those obligations.
 
 A non-zero exit means fix before writing code. The script checks structure; the judgment - is the

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import ast
 import json
 import re
 import subprocess
@@ -10,7 +11,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from test_phase_skills import ROOT, SKILLS, owns
+from test_phase_skills import ROOT, SKILLS, blocks, frontmatter, owns
 
 SKILL = "wtk-plan-review/SKILL.md"
 PROMPT = "wtk-plan-review/references/reviewer-prompt.md"
@@ -281,7 +282,9 @@ def test_router_routes_plan_review() -> None:
 
 
 def test_plan_review_stage_selectable() -> None:
-    assert owns("wtk/references/agent-selection.md", "`plan_review`", "`wtk-plan-review`", "on demand", "human picks")
+    selection = "wtk/references/agent-selection.md"
+    assert owns(selection, "| `plan_review` |", "`wtk-plan-review`", "every Lean feature plan", "default reviewer", "named reviewers replace it")
+    assert owns(selection, "`plan_review` runs for every Lean feature plan", "default reviewer", "named reviewers replace it")
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp).resolve()
         for command in (["init", "-q"], ["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "init"]):
@@ -301,6 +304,60 @@ def test_plan_review_stage_selectable() -> None:
         )
         assert result.returncode == 0, output(result)
         assert json.loads(result.stdout)["stages"] == {"plan_review": row}
+
+
+README = "../../README.md"
+OLD_RULE_PHRASES = (
+    "on demand", "on-demand", "opt-in", "you pick", "human picks", "the user picks", "the user selects",
+    "pick one or more", "which items to apply", "selected items", "`findings to select`", "the offer",
+    "offers it", "an automatic gate",
+)
+
+
+def test_catalog_describes_required_review() -> None:
+    description = frontmatter(SKILLS / SKILL)["description"]
+    assert "required" in description and "every Lean feature plan" in description, description
+    assert owns(SKILL, "Every Lean feature plan runs this review", "before it is presented")
+    assert owns("wtk-lean/SKILL.md", "Every feature plan then passes the required", "`wtk-plan-review`")
+    assert owns("wtk-lean/SKILL.md", "| Before presenting the plan |", "`wtk-plan-review`")
+    assert owns(README, "| `wtk-plan-review` |", "every Lean feature plan", "required step of the Lean plan")
+
+
+def test_old_rule_phrases_absent() -> None:
+    lean_plan = (SKILLS / LEAN_PLAN).read_text(encoding="utf-8")
+    confirm = lean_plan.split("## Then confirm, and only then write checks", 1)[1].split("\n## ", 1)[0]
+    targets = {SKILL: (SKILLS / SKILL).read_text(encoding="utf-8"), f"{LEAN_PLAN} confirm": confirm}
+    for relative in ("wtk/references/agent-selection.md", README):
+        mentions = [block for block in blocks(relative)
+                    if any(name in block.lower() for name in ("plan_review", "wtk-plan-review", "plan review"))]
+        assert mentions, relative
+        targets[relative] = "\n".join(mentions)
+    for target, text in targets.items():
+        for phrase in OLD_RULE_PHRASES:
+            assert phrase.lower() not in text.lower(), f"{target}: {phrase}"
+
+
+def test_refusal_lists_name_plan_review_receipt() -> None:
+    for relative in (
+        "wtk/references/construction-constraints.md", README, "wtk-lean/SKILL.md",
+        "wtk-lean/references/checks.md", "wtk-lean/references/build.md",
+    ):
+        assert owns(relative, "refuses", "`## Plan review` receipt"), relative
+    script = (SKILLS / "wtk-lean/scripts/validate_checks.py").read_text(encoding="utf-8")
+    assert "`## Plan review` receipt" in ast.get_docstring(ast.parse(script))
+    assert owns("wtk-lean/references/checks.md", "`## Plan review` receipt", "(plan.md#then-confirm-and-only-then-write-checks)")
+    assert "## Then confirm, and only then write checks" in (SKILLS / LEAN_PLAN).read_text(encoding="utf-8")
+
+
+def test_receipt_format_has_one_home() -> None:
+    literal = "- Outcome: <applied count> applied"
+    fixtures = SKILLS / "wtk-lean/scripts/fixtures"
+    homes = {
+        path.relative_to(SKILLS).as_posix() for path in SKILLS.rglob("*")
+        if path.is_file() and fixtures not in path.parents
+        and literal in path.read_text(encoding="utf-8", errors="ignore")
+    }
+    assert homes == {SKILL}, homes
 
 
 def test_review_output_ignored() -> None:

@@ -105,7 +105,8 @@ be recorded as a `Landing` decision.
 
 - **Plan:** human review of EARS criteria, boundary, surfaces, eleven implicit dimensions, and the
   five shape sections. Ask only genuine decisions; use `n/a - <reason>` where a dimension does not
-  apply. Full procedure and closure gate: [plan.md](references/plan.md).
+  apply. Every feature plan then passes the required [`wtk-plan-review`](../wtk-plan-review/SKILL.md)
+  before it is presented. Full procedure and closure gate: [plan.md](references/plan.md).
 - **Checks:** derive proof-backed claims, join every enumerated set member, and record swept
   landings: [checks.md](references/checks.md).
 - **Build:** tests come from checks and implementation decomposition is yours. Keep new `Landing`, `Relations`, and `Surface` rows
@@ -123,7 +124,7 @@ project root; pass `--root` when cwd differs. A non-zero exit stops the phase.
 
 | When | Command |
 | --- | --- |
-| Before presenting the plan | `validate_plan.py <feature>` |
+| Before presenting the plan | `validate_plan.py <feature>`, then the `wtk-plan-review` skill |
 | Before starting to build | `validate_checks.py <feature> --execute` (runs the `Build:` line once) |
 | Before each commit | the project's commit validator, else `check_commit.py --message "<msg>"`; an agent trailer fails, a pass prints what each open feature still owes and the untracked files |
 | After the last commit, on a clean tree | `check_proofs.py <feature>` |
@@ -134,7 +135,7 @@ project root; pass `--root` when cwd differs. A non-zero exit stops the phase.
 The validators own structural detail: `validate_plan.py` checks reviewable shape before presentation;
 `validate_checks.py` catches missing proofs, coverage, swept rows and profile.
 `validate_verification.py` also requires, under `ui`, visual provenance and existing local captures.
-`validate_checks.py` refuses a missing `request.md` or approval receipt; who approved which revision and image fidelity are judgments the independent Verifier owns. Run `selftest.py` after validator/template changes.
+`validate_checks.py` refuses a missing `request.md`, approval receipt or `## Plan review` receipt; who approved which revision and image fidelity are judgments the independent Verifier owns. Run `selftest.py` after validator/template changes.
 If execution is unavailable, inspect the same obligations and report the degraded path.
 
 ## Execution selection

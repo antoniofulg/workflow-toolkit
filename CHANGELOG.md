@@ -4,6 +4,15 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- `wtk-plan-review` is a required step of every Lean feature plan: after `validate_plan.py` passes, the
+  default reviewer from the routing table's verification role is dispatched without asking, the planner
+  applies the valid findings, user-owned ones become `question`, and the `## Plan review` receipt with
+  its disposition table goes in `plan.md`. `validate_checks.py` refuses a `plan.md` without a usable
+  `- Reviewer:` in that receipt; checks-only features need none. An in-flight feature plan runs the
+  review, and an already approved one is presented again for a new approval.
+
 ## [6.5.0] - 2026-11-28
 
 ### Added
