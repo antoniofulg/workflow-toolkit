@@ -151,8 +151,9 @@ python3 .agents/skills/wtk-lean/scripts/workflow_route.py \
 ```
 
 The version 4 route records each stage's role and resolved model/effort, scoped to the
-feature and current checkout. It derives the approved verification profile, keeps Deep Review on
-demand and the Lean builder sequential.
+feature and current checkout. It derives the approved verification profile and keeps the Lean builder
+sequential. After the Verifier passes, every feature runs Deep Review until `SHIP`
+([review rounds](../wtk/references/review-rounds.md#deep-review-on-every-feature)).
 Unchanged retries and resume reuse the selection through the same helper.
 
 ## Sub-agents and handoff

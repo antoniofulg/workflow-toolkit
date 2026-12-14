@@ -60,14 +60,14 @@ test('execution selection and current WTK catalog are consistent', () => {
 
   assert.match(readme, /full 16-skill WTK set/);
   assert.match(readme, /Agent selection.*agent-selection\.md/);
-  assert.match(readme, /Deep Review is on demand/);
+  assert.match(readme, /every feature runs Deep Review until `SHIP`/);
   assert.match(readme, /fixed default `stall_attempts = 3`/);
   assert.match(agents, /agent selection.*agent-selection\.md/);
   assert.match(agents, /sequential Lean builder/);
   assert.match(agents, /stall_attempts = 3/);
   assert.match(lean, /workflow_route\.py/);
   assert.match(lean, /--selection-file/);
-  assert.match(reviewRounds, /Deep Review is on demand by default/);
+  assert.match(reviewRounds, /repeat until the verdict is `SHIP`/);
   assert.match(reviewRounds, /Halt after three attempts \(`stall_attempts`\)/);
   assert.equal(fs.existsSync(path.join(root, 'docs')), false);
   assert.match(read('.agents/skills/wtk-qa/references/qa-scenarios.md'), /consuming project/);

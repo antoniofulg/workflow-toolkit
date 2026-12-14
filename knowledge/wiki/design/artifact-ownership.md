@@ -14,7 +14,7 @@ sources:
   - id: readme
     resource: ../../../README.md
     title: Public artifact and companion guidance
-    last_modified: 2026-11-28
+    last_modified: 2026-12-13
   - id: memory
     resource: ../../../.agents/skills/wtk-lean/references/memory.md
     title: Lean memory — project decision-store ownership

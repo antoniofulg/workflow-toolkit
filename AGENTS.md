@@ -21,7 +21,7 @@ Before delegated work, use [agent selection](.agents/skills/wtk/references/agent
 choose and state task-specific provider/model/effort settings. Skills supply responsibilities;
 native role files are optional and remain untouched. `wtk-lean/scripts/workflow_route.py` freezes
 stage selections in the current checkout. WTK defaults to a sequential Lean builder,
-on-demand Deep Review, project-selected QA capabilities, and `stall_attempts = 3`.
+Deep Review on every feature until `SHIP` ([review rounds](.agents/skills/wtk/references/review-rounds.md#deep-review-on-every-feature)), project-selected QA capabilities, and `stall_attempts = 3`.
 
 ## Critical rules
 
@@ -62,7 +62,7 @@ When selecting or repeating gates, apply incremental validation by impact from t
 a check is a proof-backed obligation. `plan.md` freezes decisions and `checks.md` freezes obligations.
 One builder handles whole slices sequentially; the coordinator owns handoff, verification, integration
 and cleanup. After Build, one fresh Verifier covers the complete feature range. `wtk-lean` owns the
-phase procedures; the project-owned route keeps Deep Review on demand and the Lean builder sequential.
+phase procedures; the project-owned route keeps the Lean builder sequential.
 Every counted claim cites its producing command.
 
 Delivery is human-scheduled. Git and the artifacts named below own durable state.

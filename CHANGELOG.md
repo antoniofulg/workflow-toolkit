@@ -4,6 +4,34 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- Deep Review runs on every feature until its verdict is `SHIP`: one discovery round after the
+  independent Verifier passes, then a fix and one incremental check per round. `REWORK` and the
+  three-attempt stall rule return to the user. Work without feature artifacts (bounded maintenance,
+  documentation-only and instruction-only changes) starts no review. `review-rounds.md` owns the rule.
+- `wtk-ship` delivers a feature only on a `SHIP` verdict at the delivered head, read from
+  `.wtk-deep-review/<target>/state.json`; commits that touch only the feature's `.specs/` directory do
+  not reopen it. The pull request carries `Deep Review: SHIP, round <n>, reviewed_head <full sha>`.
+- New project setting `- deep review: on demand` under `## wtk-settings`; the default is
+  `every feature`. `wtk-setup` asks about it.
+- `wtk-lean` is re-pinned to upstream `tlc-spec-lean` 3.4.0 (`32147a0`) and takes four gate changes
+  from `tlc-spec-driven` 5.1.0. `check_proofs.py` runs proofs in bash with `pipefail`, refuses a
+  proof holding a pipe when no bash exists, and reads `no test ran` for a line that reports a skipped,
+  pending or expected-failure test: a proof that passed on such a line now fails. `validate_verification.py`
+  accepts proofs written before commits that touch only `.specs/`, and requires `verified_sha: <full sha>`
+  as the first line of `verification.md`: an in-flight report adds the line. Git and proof output
+  decode as UTF-8.
+
+### Fixed
+
+- The `wtk-deep-review` scripts start under Python 3.9, the macOS system Python; the README names
+  Python 3.9 as the floor.
+- An incremental Deep Review round builds `knowledge.json` for the current selection instead of
+  copying the previous round's file, which `build_jobs.py` refused as stale. Only `rules.json` is
+  carried forward, when no applied source changed, the source set is the same and no source became a
+  candidate.
+
 ## [6.6.0] - 2026-11-28
 
 ### Changed

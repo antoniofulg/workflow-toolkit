@@ -11,7 +11,7 @@ and filed Trivials make review end.
 | Stage | Asks | Cap |
 | --- | --- | --- |
 | **Technical Verifier** (feature closing step) | Does one fresh independent pass prove every check over the complete feature range? | One full-feature pass after the last code-changing slice |
-| **wtk-deep-review** (resolved implementation groups) | Is the code correct, safe and maintainable? | Discovery once; one remediation check per batch until no Critical/Major is open or `stall_attempts` halts |
+| **wtk-deep-review** (resolved implementation groups) | Is the code correct, safe and maintainable? | Every feature: discovery once after the Verifier passes; one remediation check per batch until the verdict is `SHIP` or `stall_attempts` halts |
 | **QA session** (feature closing step when the public surface changes) | Does the finished feature work for a real user? | Plan as needed; one impact-scoped Execute cycle |
 The selected `verification` or `qa` stage executes exactly one phase per packet: `technical`, `wtk-qa-plan`, or `wtk-qa-execute`.
 The orchestrator dispatches one technical packet over the complete feature range after
@@ -32,14 +32,20 @@ reads only `reviewed_head..HEAD`, so remediation cost tracks the fix, not the fe
 
 Use the project-owned `wtk-lean/scripts/workflow_route.py` snapshot when a feature route is needed.
 Follow [agent selection](agent-selection.md) before delegation or a changed stage choice.
-Deep Review is on demand by default, and one pull request and one actor per stage remain unchanged.
+One pull request and one actor per stage remain unchanged.
+
+## Deep Review on every feature
+
+A feature is work carrying Lean artifacts (`plan.md` or a checks-only `checks.md`) or modular `.tasks`/`.checks` artifacts, whatever kind of file it changes. When its independent Verifier passes, run one `wtk-deep-review` discovery round over `<feature base>..HEAD` before final QA and delivery. While the verdict is `FIX_BEFORE_SHIP`, fix under hard rule 2 and run one incremental remediation check over `reviewed_head..HEAD`; repeat until the verdict is `SHIP`. On `REWORK`, stop remediation and return the structural rationale to the user. [Escalation](#escalation) still halts a stalled loop. [`wtk-ship`](../../wtk-ship/SKILL.md) requires that `SHIP` verdict on the delivered head.
+
+Work run without those artifacts starts no Deep Review: bounded maintenance, documentation-only and instruction-only changes, and filed-issue fixes. A Minor-only batch starts none either; at delivery the `wtk-ship` gate reviews whatever changed after the reviewed head. Under `deep review: on demand` in the project's [settings](project-settings.md), Deep Review runs only when it is invoked.
 
 **Stages do not loop back into each other.** A wtk-deep-review finding never sends work back to
 Technical Verifier. A clean remediation check or the stall bound ends the loop; neither revokes the
 approval for local remediation already in progress. The post-fix gate and escalation rule below
 decide whether the feature's selected review route is done.
 
-Before final QA, complete any pending wtk-deep-review group; Deep Review runs on demand, so nothing waits for it unless one was requested. For QA code remediation, review only `reviewed_head..HEAD`, then re-walk affected scenario rows.
+Before final QA, the feature's Deep Review reaches `SHIP`. For QA code remediation, review only `reviewed_head..HEAD`, then re-walk affected scenario rows.
 
 ## The feature closing step
 
@@ -121,7 +127,7 @@ Batch aggressively. One commit per remediation batch is already the commit rule,
 
 ## Escalation
 
-While a remediation check leaves a Critical/Major open, finish approved remediation and run its scoped gate after every attempt; the fix needs no new approval. Halt after three attempts (`stall_attempts`) on the same fingerprint without measurable progress, such as a shrinking failing-test set, and report the attempt count and fixes tried. If the gate is unavailable, halt immediately. wtk-ship uses the same halt contract.
+While a remediation check leaves a Critical/Major open, finish approved remediation and run its scoped gate after every attempt; the fix needs no new approval. Halt after three attempts (`stall_attempts`) on the same fingerprint without measurable progress, such as a shrinking failing-test set, report the attempt count and fixes tried, and return to the user without delivery. If the gate is unavailable, halt immediately. wtk-ship uses the same halt contract.
 
 ## Requirement and contract parity
 

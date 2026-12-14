@@ -56,6 +56,7 @@ The manifest builder resolves `path_filters` into manifest.json; the knowledge s
 - Cite rubric rules verbatim with their source path; severity comes from the taxonomy, never inflated.
 - Publishing needs `--publish` or the user's explicit go-ahead in this session; otherwise the review stays local.
 - Every review ends with a **SHIP / FIX_BEFORE_SHIP / REWORK** verdict derived by render_review.py and stated only after that script exits 0.
+- Every feature runs this review after its Verifier passes, until `SHIP`; [review rounds](../wtk/references/review-rounds.md#deep-review-on-every-feature) owns when it starts, repeats and stops.
 - `FIX_BEFORE_SHIP` is actionable, not a prompt for approval: in an approved loop, follow `../wtk/references/review-rounds.md`: fix every defect from its Repair plan, run the scoped gate, then the remediation check below, until no Critical/Major is open or `stall_attempts` halts.
 - Optional metrics snapshot provider totals and cumulative checkpoints without changing dispatch,
   retries, outputs, or exits. The main thread records serialized cumulative checkpoints without

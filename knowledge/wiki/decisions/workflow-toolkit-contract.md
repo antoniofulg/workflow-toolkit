@@ -49,7 +49,7 @@ sources:
   - id: upstream-pin
     resource: ../../../.agents/skills/wtk-lean/.skill-meta.json
     title: Lean skill upstream source metadata
-    last_modified: 2026-11-28
+    last_modified: 2026-12-13
   - id: lean-2-2
     resource: ../../raw/2026-11-11-tlc-lean-2-2-adoption.md
     title: Maintainer-approved TLC spec-lean 2.2 adoption
@@ -57,7 +57,7 @@ sources:
   - id: adoptions
     resource: ../../raw/2026-11-27-upstream-adoptions-lean-discover-deep-review.md
     title: Maintainer-approved Lean 3.2, Discover 0.10 and Deep Review adoptions
-    last_modified: 2026-11-27
+    last_modified: 2026-11-28
   - id: generalization
     resource: ../../raw/2026-11-06-skill-pack-generalization.md
     title: Maintainer-approved skill-pack generalization
@@ -95,7 +95,7 @@ existed; current runtime and documentation do not preserve those paths.[^state-a
 | Shared verification | Lean and modular verify procedures link one verify core for approval, evidence or zero, visual evidence, the swept re-read, leaving the running app's data unchanged, and scratch-worktree fault injection, which Lean scopes to `Risk:` checks and `unsure` rows; each keeps its route-specific steps | The two routes cannot drift on the obligations they share, and survivors outside risk do not grow the suite.[^verify-core][^generalization][^lean-2-2][^adoptions] |
 | Approval | `## Approval` is gated on presence: `validate_checks.py` refuses a missing receipt or an empty `Decision`, and the Verifier still judges who approved which revision. Answers to the agent's questions change the plan and are never the receipt | A compaction loses the chat that held the approval, so the receipt must survive on disk; markdown still cannot authenticate authority, so judgment of it stays with the independent Verifier. This reverses the 2026-11-06 convention-only decision.[^generalization][^lean-2-2] The gate does not show which text was approved: on 2026-11-27 two receipts covered a recommendation list while the plans came later.[^adoptions] |
 | Public surfaces | Both planning routes load `wtk/references/dx.md` when a public surface changes; compatibility and language follow the project's declared policy | One contract serves Lean and modular planning.[^dx][^generalization] |
-| Profiles and capabilities | Lean profiles are `light`, `standard`, and `ui`, with `standard` as default; security, UI, QA, review, and delivery load when their owning trigger applies | Conditional dispatch is not permission to skip a mandatory check. Deep Review runs on demand.[^state-ad-036][^state-ad-042] |
+| Profiles and capabilities | Lean profiles are `light`, `standard`, and `ui`, with `standard` as default; security, UI, QA, review, and delivery load when their owning trigger applies | Conditional dispatch is not permission to skip a mandatory check. Deep Review runs on every feature until `SHIP` ([Deep review cadence](/decisions/deep-review-cadence.md)).[^state-ad-036][^state-ad-042] |
 | Agent settings | The coordinator picks each stage's role from the user's routing table and states it without human approval; model and effort come from the role's agent file, a role the human names wins, and the feature snapshot records each role with its resolved settings | WTK does not write agent files, copy the routing table or choose a model.[^state-ad-042][^role-models] Feature approval stays separate.[^maintainer-settings] |
 | Lifecycle | Keep an exact feature directory through independent verification, selected gates, and required promotion; then delete that directory | Foreign pending work, unrequested legacy-plan adaptation, decisions, tests, product docs, QA evidence, and knowledge are outside cleanup.[^artifact-lifecycle][^state-ad-037] |
 
@@ -116,7 +116,8 @@ still uses.[^adoptions][^state-ad-035]
 - AD-041 replaces the package installer with a complete skill-installer set, and AD-042 removes
   WTK-owned configuration and packet generation.[^state-ad-041][^state-ad-042]
 - [Deep review cadence](/decisions/deep-review-cadence.md) remains a separate reversible cost choice:
-  Deep Review stays on demand, and route snapshots no longer record the constant cadence field.
+  Route snapshots no longer record the constant cadence field; the cadence itself changed on
+  2026-12-13.
 - [QA at feature close](/decisions/qa-at-feature-close.md) still prohibits per-slice QA. Workflow
   Toolkit changes technical proof to one full-feature independent Verifier; qualifying public
   changes still receive one feature-level QA cycle.

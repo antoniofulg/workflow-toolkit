@@ -141,10 +141,12 @@ def untracked(root):
     env = {**os.environ, "GIT_OPTIONAL_LOCKS": "0"}
     try:
         # Porcelain paths are relative to the repository top, so a --root below it needs its prefix removed.
-        prefix = subprocess.run(["git", "rev-parse", "--show-prefix"], cwd=root, capture_output=True, text=True, env=env)
+        git = ["git", "-c", "core.quotePath=false"]
+        prefix = subprocess.run([*git, "rev-parse", "--show-prefix"], cwd=root, capture_output=True,
+                                encoding="utf-8", errors="replace", env=env)
         proc = subprocess.run(
-            ["git", "status", "--porcelain", "--untracked-files=normal", "--", "."],
-            cwd=root, capture_output=True, text=True, env=env,
+            [*git, "status", "--porcelain", "--untracked-files=normal", "--", "."],
+            cwd=root, capture_output=True, encoding="utf-8", errors="replace", env=env,
         )
     except OSError:
         return []
@@ -191,4 +193,6 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
+    # A path git reports may hold text the locale cannot encode; the report still names it.
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     raise SystemExit(main())

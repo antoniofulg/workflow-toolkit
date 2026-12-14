@@ -1,5 +1,7 @@
 """Contract checks for safe transient feature cleanup."""
 
+from __future__ import annotations
+
 from pathlib import Path
 import shutil
 import tempfile

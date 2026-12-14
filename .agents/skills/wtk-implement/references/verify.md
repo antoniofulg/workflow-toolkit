@@ -272,6 +272,9 @@ survives to production, so it carries a FAIL and it survives to the last round r
 softening into a note somewhere around round two. Route gaps back as fixes and re-verify, bounded to **three** rounds before
 escalating to the user.
 
+After a passing report, the coordinator runs the feature's
+[Deep Review](../../wtk/references/review-rounds.md#deep-review-on-every-feature) before QA and delivery.
+
 ## Re-verifying after a fix
 
 A later round is scoped by two things: **the fix's diff, and every verdict that was not PASS.**

@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+import ast
 import base64
 import contextlib
 import io
 import json
+import os
+import re
+import shutil
 import tempfile
 import unittest
+import unittest.mock
 import subprocess
 from pathlib import Path
 import sys
@@ -17,6 +22,7 @@ sys.path.insert(0, str(SCRIPTS))
 
 import check_commit  # noqa: E402
 import validate_checks  # noqa: E402
+import check_proofs  # noqa: E402
 import validate_plan  # noqa: E402
 import validate_verification  # noqa: E402
 import workflow_route  # noqa: E402
@@ -82,6 +88,15 @@ Proof: run g | PASS beta
 **C3** - a lone command passes (AC 3)
 Proof: `printf 'x\\n' >> .specs/count-lone.log`
 """
+
+
+FIXTURE_SHA = "e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3"
+# A locale that cannot hold non-ASCII text, with Python's own UTF-8 rescue switched off.
+C_LOCALE = {**os.environ, "LC_ALL": "C", "LANG": "C", "PYTHONUTF8": "0", "PYTHONCOERCECLOCALE": "0"}
+
+
+def full_head(root: Path) -> str:
+    return subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True, check=True).stdout.strip()
 
 
 def proof_feature(root: Path, checks: str = PROOF_CHECKS) -> Path:
@@ -437,8 +452,9 @@ class WorkflowValidatorTests(unittest.TestCase):
             feature = scaffold(root)
             proofs = feature / "proofs.md"
             head = commit_all(root)
-            original = proofs.read_text(encoding="utf-8").replace("**HEAD**: e4f5a6b", f"**HEAD**: {head}")
-            proofs.write_text(original, encoding="utf-8")
+            self._stamp_head(feature, head)
+            original = proofs.read_text(encoding="utf-8")
+            self.assertIn(f"**HEAD**: {head}", original)
             accepted = run_gate(root, "validate_verification")
             self.assertEqual(accepted.returncode, 0, accepted.stdout + accepted.stderr)
             proofs.unlink()
@@ -457,11 +473,299 @@ class WorkflowValidatorTests(unittest.TestCase):
                     self.assertIn(fragment, result.stdout)
 
     def _stamp_head(self, feature: Path, head: str) -> None:
+        """Write `head` on proofs.md and screens.md, and the full HEAD on the report's verified_sha."""
         for name in ("proofs.md", "screens.md"):
             path = feature / name
             if path.exists():
                 path.write_text(path.read_text(encoding="utf-8").replace("e4f5a6b", head), encoding="utf-8")
+        self._set_verified_sha(feature, full_head(feature.parents[2]))
 
+    def _set_verified_sha(self, feature: Path, sha: str) -> None:
+        report = feature / "verification.md"
+        body = re.sub(r"^verified_sha:.*$", f"verified_sha: {sha}", report.read_text(encoding="utf-8"), count=1, flags=re.MULTILINE)
+        report.write_text(body, encoding="utf-8")
+
+    def _verified(self, root: Path, *, ui: bool = False) -> tuple[Path, str]:
+        """A committed fixture whose proofs, screens and report all name that commit, and that passes."""
+        feature = scaffold(root, ui=ui)
+        head = commit_all(root)
+        self._stamp_head(feature, head)
+        accepted = run_gate(root, "validate_verification")
+        self.assertEqual(accepted.returncode, 0, accepted.stdout + accepted.stderr)
+        return feature, head
+
+    def _stale_after(self, change) -> str:
+        """Output of the gate after `change(root, feature)` is committed on top of verified proofs."""
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            feature, head = self._verified(root)
+            change(root, feature)
+            commit_all(root)
+            result = run_gate(root, "validate_verification")
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn(f"proofs.md was written at {head}", result.stdout)
+            self.assertIn("run check_proofs.py fixture again", result.stdout)
+            return result.stdout
+
+    def test_proofs_hold_across_specs_only_commits(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            feature, head = self._verified(root)
+            self.assertNotEqual(commit_all(root), head)  # the stamped report and proofs, all under .specs/
+            (feature / "notes.md").write_text("closed finding\n", encoding="utf-8")
+            (root / ".specs/LESSONS.md").write_text("lesson\n", encoding="utf-8")
+            later = commit_all(root)
+            self.assertNotEqual(later, head)
+            result = run_gate(root, "validate_verification")
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertNotIn("proofs.md was written", result.stdout)
+
+    def test_proofs_stale_after_a_code_change(self) -> None:
+        output = self._stale_after(lambda root, feature: (root / "src.py").write_text("x = 1\n", encoding="utf-8"))
+        self.assertIn("and src.py changed since", output)
+
+    def test_proofs_stale_after_code_moves_into_specs(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            scaffold(root)
+            (root / "src.py").write_text("".join(f"value_{n} = {n}\n" for n in range(40)), encoding="utf-8")
+            head = commit_all(root)
+            feature = root / ".specs/features/fixture"
+            self._stamp_head(feature, head)
+            self.assertEqual(run_gate(root, "validate_verification").returncode, 0)
+            subprocess.run(["git", "mv", "src.py", ".specs/src.py"], cwd=root, check=True)
+            commit_all(root)
+            result = run_gate(root, "validate_verification")
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn(f"proofs.md was written at {head}, and src.py changed since", result.stdout)
+
+    def test_proofs_stale_after_a_plan_change(self) -> None:
+        def change(root: Path, feature: Path) -> None:
+            with (feature / "plan.md").open("a", encoding="utf-8") as plan:
+                plan.write("\n")
+        self.assertIn("and .specs/features/fixture/plan.md changed since", self._stale_after(change))
+
+    def test_proofs_stale_after_a_checks_change(self) -> None:
+        def change(root: Path, feature: Path) -> None:
+            with (feature / "checks.md").open("a", encoding="utf-8") as checks:
+                checks.write("\n")
+        self.assertIn("and .specs/features/fixture/checks.md changed since", self._stale_after(change))
+
+    def test_proofs_stale_off_ancestry(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            feature, head = self._verified(root)
+            subprocess.run(["git", "checkout", "-q", "--orphan", "other"], cwd=root, check=True)
+            commit_all(root)
+            self._set_verified_sha(feature, full_head(root))
+            result = run_gate(root, "validate_verification")
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn(f"proofs.md was written at {head}, which is not an ancestor of HEAD", result.stdout)
+            self.assertNotIn("verified_sha", result.stdout)
+
+    def test_screens_keep_the_exact_head_rule(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            feature, head = self._verified(root, ui=True)
+            later = commit_all(root)  # only .specs/ changed: proofs hold, the judged screens do not
+            result = run_gate(root, "validate_verification")
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn(f"screens.md judged {head} and HEAD is {later}", result.stdout)
+            self.assertNotIn("proofs.md was written", result.stdout)
+
+    def test_report_requires_a_verified_sha(self) -> None:
+        cases = {
+            "missing": ("", "does not start with a `verified_sha: <full sha>` line"),
+            "empty": ("verified_sha:", "does not start with a `verified_sha: <full sha>` line"),
+            "not the first line": (f"# Title\n\nverified_sha: {FIXTURE_SHA}", "does not start with a `verified_sha: <full sha>` line"),
+            "short": ("verified_sha: e4f5a6b", "is not a full 40-character sha"),
+            "placeholder": ("verified_sha: <full sha>", "is not a full 40-character sha"),
+            "uppercase": (f"verified_sha: {FIXTURE_SHA.upper()}", "is not a full 40-character sha"),
+            "41 characters": (f"verified_sha: {FIXTURE_SHA}0", "is not a full 40-character sha"),
+        }
+        for title, (line, fragment) in cases.items():
+            with self.subTest(title), tempfile.TemporaryDirectory() as raw:
+                root = Path(raw)
+                feature = scaffold(root)
+                self.assertEqual(run_gate(root, "validate_verification").returncode, 0)
+                report = feature / "verification.md"
+                body = report.read_text(encoding="utf-8")
+                self.assertIn(f"verified_sha: {FIXTURE_SHA}\n", body)
+                report.write_text(body.replace(f"verified_sha: {FIXTURE_SHA}", line), encoding="utf-8")
+                result = run_gate(root, "validate_verification")
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn(fragment, result.stdout)
+
+    def test_verified_sha_must_be_on_the_ancestry(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            feature, _ = self._verified(root)
+            first = full_head(root)
+            commit_all(root)
+            ancestor = run_gate(root, "validate_verification")  # the report names an ancestor of HEAD
+            self.assertEqual(ancestor.returncode, 0, ancestor.stdout + ancestor.stderr)
+            self._set_verified_sha(feature, "0" * 40)
+            unknown = run_gate(root, "validate_verification")
+            self.assertEqual(unknown.returncode, 1, unknown.stdout + unknown.stderr)
+            self.assertIn("verified_sha 000000000000 is neither HEAD nor an ancestor of it", unknown.stdout)
+            subprocess.run(["git", "checkout", "-q", "--orphan", "other"], cwd=root, check=True)
+            self._set_verified_sha(feature, first)
+            commit_all(root)
+            foreign = run_gate(root, "validate_verification")
+            self.assertEqual(foreign.returncode, 1, foreign.stdout + foreign.stderr)
+            self.assertIn(f"verified_sha {first[:12]} is neither HEAD nor an ancestor of it", foreign.stdout)
+
+    def test_report_template_starts_with_verified_sha(self) -> None:
+        verify = (SCRIPTS.parent / "references/verify.md").read_text(encoding="utf-8")
+        template = verify.split("## 6. Report", 1)[1].split("```markdown\n", 1)[1]
+        self.assertEqual(template.splitlines()[0], "verified_sha: <full sha>")
+        self.assertIn("Start with `verified_sha`", verify)
+        fixture = (FIXTURES / "verification.md").read_text(encoding="utf-8")
+        self.assertEqual(fixture.splitlines()[0], f"verified_sha: {FIXTURE_SHA}")
+
+    def _proof_run(self, checks: str, env: dict | None = None) -> tuple[subprocess.CompletedProcess, str]:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            feature = proof_feature(root, checks)
+            commit_all(root)
+            result = subprocess.run(
+                [sys.executable, str(SCRIPTS / "check_proofs.py"), "fixture", "--root", str(root)],
+                capture_output=True, encoding="utf-8", errors="replace", env=env,
+            )
+            report = feature / "proofs.md"
+            return result, report.read_text(encoding="utf-8") if report.exists() else ""
+
+    def test_proof_failing_before_a_pipe_fails(self) -> None:
+        checks = (
+            "# Pipe checks\n\nProfile: standard\nRun g: sh -c 'echo PASS alpha; exit 3' | cat\nPlan: n/a\n\n## Checks\n\n"
+            "**C1** - a group failing before its pipe (AC 1)\nProof: run g | PASS alpha\n\n"
+            "**C2** - a lone command failing before its pipe (AC 2)\nProof: `false | cat`\n\n"
+            "**C3** - a pipe whose commands all pass (AC 3)\nProof: `true | cat`\n"
+        )
+        result, report = self._proof_run(checks)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("| Run g: sh -c 'echo PASS alpha; exit 3' / cat | fail | exit 3 |", report)
+        self.assertIn("| C2: false / cat | fail | exit 1 |", report)
+        self.assertIn("| C3: true / cat | pass | exit 0 |", report)
+        self.assertIn("**Result**: 2 pass, 2 fail", report)
+
+    def test_proofs_record_the_shell(self) -> None:
+        result, report = self._proof_run(PROOF_CHECKS)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn(f"**Shell**: {shutil.which('bash')} -o pipefail\n", report)
+        self.assertNotIn("**Shell**: /bin/sh", report)
+
+    def test_windows_bash_is_git_for_windows(self) -> None:
+        exec_path = subprocess.CompletedProcess([], 0, "C:/Program Files/Git/mingw64/libexec/git-core\n", "")
+        launchers = (r"C:\Windows\System32\bash.exe", r"C:\Users\dev\AppData\Local\Microsoft\WindowsApps\bash.exe")
+        with unittest.mock.patch.object(check_proofs.subprocess, "run", return_value=exec_path):
+            with unittest.mock.patch.object(check_proofs.os.path, "isfile", return_value=True):
+                with unittest.mock.patch.object(check_proofs.shutil, "which", return_value=launchers[0]):
+                    self.assertEqual(check_proofs.find_bash(), "C:/Program Files/Git/bin/bash.exe")
+            with unittest.mock.patch.object(check_proofs.os.path, "isfile", return_value=False):
+                for launcher in launchers:
+                    with unittest.mock.patch.object(check_proofs.shutil, "which", return_value=launcher):
+                        self.assertIsNone(check_proofs.find_bash(), launcher)
+                with unittest.mock.patch.object(check_proofs.shutil, "which", return_value=r"C:\msys64\usr\bin\bash.exe"):
+                    self.assertEqual(check_proofs.find_bash(), r"C:\msys64\usr\bin\bash.exe")
+        with unittest.mock.patch.object(check_proofs, "find_bash", return_value="C:/Git/bin/bash.exe") as found:
+            with unittest.mock.patch.object(check_proofs.shutil, "which", return_value=launchers[0]):
+                with unittest.mock.patch.object(check_proofs.os, "name", "nt"):
+                    shell, label = check_proofs.shell_of()
+        found.assert_called_once()
+        self.assertEqual(shell, ["C:/Git/bin/bash.exe", "-o", "pipefail", "-c"])
+        self.assertEqual(label, "C:/Git/bin/bash.exe -o pipefail")
+
+    def test_pipe_is_refused_without_bash(self) -> None:
+        with unittest.mock.patch.object(check_proofs.shutil, "which", return_value=None):
+            with contextlib.redirect_stderr(io.StringIO()) as warned:
+                shell, label = check_proofs.shell_of()
+        self.assertIsNone(shell)
+        self.assertEqual(label, "/bin/sh (no bash: pipes refused)")
+        self.assertIn("no bash found", warned.getvalue())
+        with tempfile.TemporaryDirectory() as raw:
+            code, output = check_proofs.run(raw, "echo PASS alpha | cat", shell)
+            self.assertEqual(code, 1)
+            self.assertIn("refused - this command has a pipe and no bash was found", output)
+            self.assertNotIn("PASS alpha\n", output)
+            for command in ("echo PASS alpha", "true || echo PASS alpha", "echo 'PASS | alpha'"):
+                code, output = check_proofs.run(raw, command, shell)
+                self.assertEqual((code, "refused" in output), (0, False), command)
+            self.assertEqual(check_proofs.run(raw, "echo 'PASS | alpha'", shell)[1], "PASS | alpha\n")
+
+    SKIP_MARKERS = {
+        "pytest SKIPPED": "tests/test_a.py::test_alpha SKIPPED (no database)",
+        "SKIP": "SKIP test_alpha",
+        "unittest skipped": "test_alpha (suite.Case) ... skipped 'no database'",
+        "go --- SKIP": "--- SKIP: test_alpha (0.00s)",
+        "rspec (PENDING": "test_alpha (PENDING: no database)",
+        "pytest XFAIL": "tests/test_a.py::test_alpha XFAIL",
+        "pytest XFAILED": "XFAILED tests/test_a.py::test_alpha",
+        "unittest expected failure": "test_alpha (suite.Case) ... expected failure",
+        "vitest \u2193": "\u2193 test_alpha",
+        "jest \u25cb": "\u25cb skipped test_alpha",
+        "jest \u270e": "\u270e todo test_alpha",
+    }
+
+    def test_skipped_line_proves_nothing(self) -> None:
+        self.assertEqual(len(self.SKIP_MARKERS), 11)
+        for title, line in self.SKIP_MARKERS.items():
+            with self.subTest(title):
+                self.assertIsNone(check_proofs.matching_line(f"collected 1 item\n{line}\n1 skipped\n", "test_alpha"))
+        self.assertEqual(check_proofs.matching_line("test_alpha ... ok\n", "test_alpha"), "test_alpha ... ok")
+        checks = (
+            "# Skip checks\n\nProfile: standard\nRun g: echo 'test_alpha (suite.Case) ... skipped'; echo 'test_beta ... ok'\n"
+            "Plan: n/a\n\n## Checks\n\n**C1** - alpha only skipped (AC 1)\nProof: run g | test_alpha\n\n"
+            "**C2** - beta ran (AC 2)\nProof: run g | test_beta ok\n"
+        )
+        result, report = self._proof_run(checks)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("| C1: run g / test_alpha | no test ran |", report)
+        self.assertIn("| C2: run g / test_beta ok | pass |", report)
+
+    def test_ran_test_passes_beside_a_skipped_one(self) -> None:
+        for title, line in self.SKIP_MARKERS.items():
+            with self.subTest(title):
+                output = f"{line}\ntest_alpha ... ok\n"
+                self.assertEqual(check_proofs.matching_line(output, "test_alpha"), "test_alpha ... ok")
+        for name in ("test_skipped_line_proves_nothing ... ok", "test_skip_list_is_read ... ok", "PASS skipping_rope"):
+            self.assertEqual(check_proofs.matching_line(name + "\n", name.split()[0]), name)
+
+    def test_git_calls_decode_as_utf8(self) -> None:
+        scripts = {
+            "check_proofs.py": SCRIPTS / "check_proofs.py",
+            "check_commit.py": SCRIPTS / "check_commit.py",
+            "validate_verification.py": SCRIPTS / "validate_verification.py",
+            "workflow_route.py": SCRIPTS / "workflow_route.py",
+            "close_feature.py": SCRIPTS.parents[1] / "wtk-ship/scripts/close_feature.py",
+        }
+        for name, path in scripts.items():
+            with self.subTest(name):
+                calls = [
+                    node for node in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+                    if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                    and isinstance(node.func.value, ast.Name) and node.func.value.id == "subprocess"
+                    and node.func.attr in ("run", "check_output", "Popen")
+                ]
+                self.assertTrue(calls, name)
+                for call in calls:
+                    keywords = {
+                        keyword.arg: keyword.value.value for keyword in call.keywords
+                        if keyword.arg and isinstance(keyword.value, ast.Constant)
+                    }
+                    self.assertEqual(
+                        (keywords.get("encoding"), keywords.get("errors"), "text" in keywords),
+                        ("utf-8", "replace", False), f"{name}:{call.lineno}",
+                    )
+
+    def test_invalid_byte_in_proof_output_is_replaced(self) -> None:
+        checks = (
+            "# Byte checks\n\nProfile: standard\nRun g: printf 'PASS alpha \\377\\n'\nPlan: n/a\n\n## Checks\n\n"
+            "**C1** - output holding an invalid byte (AC 1)\nProof: run g | PASS alpha\n"
+        )
+        result, report = self._proof_run(checks, C_LOCALE)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("| C1: run g / PASS alpha | pass | PASS alpha \ufffd |", report)
     def test_verification_ui_requires_matching_screens_at_head(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
             root = Path(raw)
@@ -924,6 +1228,21 @@ class CommitContractTests(unittest.TestCase):
             self.assertIn("out/", lines[0])
             self.assertNotIn("a.txt", lines[0])
             self.assertNotIn("more", lines[0])
+
+    def test_non_ascii_untracked_path_is_reported(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            self._repo(root)
+            (root / "relat\u00f3rio \u65e5\u672c.txt").write_text("x", encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, str(SCRIPTS / "check_commit.py"), "--message", "feat(wtk): add lean router", "--root", str(root)],
+                capture_output=True, env=C_LOCALE,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            lines = [line for line in result.stdout.decode("utf-8").splitlines() if "UNTRACKED" in line]
+            self.assertEqual(len(lines), 1, result.stdout)
+            self.assertIn("  UNTRACKED  relat\u00f3rio \u65e5\u672c.txt:", lines[0])
+            self.assertNotIn("\\", lines[0])
 
     def test_commit_skips_untracked_outside_git(self) -> None:
         with tempfile.TemporaryDirectory() as raw:

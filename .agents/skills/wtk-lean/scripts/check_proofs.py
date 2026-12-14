@@ -17,6 +17,11 @@ the run's output. The words carry the runner's pass marker, so a filter that sel
 test that was renamed, reads `no test ran` instead of a green exit code. Commands run one at a time,
 each once, with no timeout: a run's own parallelism is whatever the project configured for it.
 
+Commands run in bash with `pipefail`, so a command that fails before a pipe fails the proof; on
+Windows the bash is Git for Windows'. With no bash they run in the system shell and a command holding
+a pipe is refused. proofs.md names the shell on `**Shell**:`. A line reporting a test as skipped,
+pending or expected to fail never satisfies a `run` proof. Output is decoded as UTF-8.
+
 A dirty working tree (outside `.specs/`) exits 1 before any command runs: the proofs would describe
 the working tree, not HEAD.
 
@@ -30,6 +35,7 @@ failed, no test ran, or the tree is dirty, 2 the feature could not be resolved.
 import argparse
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -37,38 +43,88 @@ from native_evidence import RUN_PROOF_RE, read_runs, unquote, unfenced_lines
 from validate_checks import parse_checks
 
 ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
+# A line that reports a test as skipped, pending or expected to fail proves nothing, even in a green
+# run: pytest SKIPPED/XFAIL, unittest "skipped", go "--- SKIP", rspec "(PENDING", jest ○ and ✎, vitest ↓.
+SKIPPED_LINE_RE = re.compile(r"\bSKIP(PED)?\b|\bskipped\b|--- SKIP|\(PENDING\b|\bXFAIL(ED)?\b|"
+                             r"\bexpected failure\b|[\u2193\u25cb\u270e]")
+PIPE_RE = re.compile(r"(?<!\|)\|(?!\|)")
+QUOTED_RE = re.compile(r"'[^']*'|\"(?:\\.|[^\"\\])*\"")
 TAIL = 15
 WIDTH = 100
 
 
-def run(root, command):
-    """(exit code, output with ANSI codes stripped), stderr interleaved with stdout."""
+def git(root, *args):
+    """A git call whose output is decoded as UTF-8, with paths left unescaped."""
+    return subprocess.run(["git", "-c", "core.quotePath=false", *args], cwd=root, capture_output=True,
+                          encoding="utf-8", errors="replace")
+
+
+def find_bash():
+    """Git for Windows' bash.exe, or None. The `bash` on PATH may be WSL's launcher, which runs the
+    proof inside Linux against other paths, so the one beside git comes first."""
+    try:
+        proc = subprocess.run(["git", "--exec-path"], capture_output=True, encoding="utf-8", errors="replace")
+        if proc.returncode == 0:
+            # <git>/mingw64/libexec/git-core -> <git>/bin/bash.exe
+            beside_git = os.path.join(
+                os.path.dirname(os.path.dirname(os.path.dirname(proc.stdout.strip()))), "bin", "bash.exe"
+            )
+            if os.path.isfile(beside_git):
+                return beside_git
+    except OSError:
+        pass
+    bash = shutil.which("bash")
+    if bash and "\\system32\\" not in bash.lower() and "windowsapps" not in bash.lower():
+        return bash
+    return None
+
+
+def shell_of():
+    """(argv prefix or None, label for proofs.md). Proofs run in bash with pipefail; on Windows the
+    bash is Git for Windows'. With no bash they run in the system shell and a pipe is refused."""
+    bash = find_bash() if os.name == "nt" else shutil.which("bash")
+    if bash:
+        return [bash, "-o", "pipefail", "-c"], f"{bash} -o pipefail"
+    fallback = "cmd.exe" if os.name == "nt" else "/bin/sh"
+    print(f"check_proofs: WARN - no bash found; proofs run in {fallback}, and a proof with a pipe is "
+          "refused: without pipefail its exit code is only the last command's", file=sys.stderr)
+    return None, f"{fallback} (no bash: pipes refused)"
+
+
+def run(root, command, shell):
+    """(exit code, output with ANSI codes stripped), stderr interleaved with stdout. `shell` comes from shell_of()."""
+    if shell is None and PIPE_RE.search(QUOTED_RE.sub("", command)):
+        return 1, ("check_proofs: refused - this command has a pipe and no bash was found to run it with "
+                   "pipefail, so its exit code would be only the last command's. Drop the pipe or install bash.")
     proc = subprocess.run(
-        command, shell=True, cwd=root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-        text=True, errors="replace",
+        shell + [command] if shell else command, shell=shell is None, cwd=root,
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, encoding="utf-8", errors="replace",
     )
     return proc.returncode, ANSI_RE.sub("", proc.stdout)
 
 
 def matching_line(output, expected):
-    """The first output line holding every word of `expected`, in order; None when no line does."""
+    """The first output line holding every word of `expected`, in order, that does not report the test
+    as skipped; None when no line does."""
     words = expected.split()
     if not words:
         return None
     pattern = re.compile(".*?".join(re.escape(word) for word in words))
-    return next((line for line in output.splitlines() if pattern.search(line)), None)
+    return next(
+        (line for line in output.splitlines() if pattern.search(line) and not SKIPPED_LINE_RE.search(line)), None
+    )
 
 
 def dirty_paths(root):
     """Uncommitted paths outside .specs/: the proofs would run on the working tree, not on HEAD."""
-    proc = subprocess.run(["git", "status", "--porcelain"], cwd=root, capture_output=True, text=True)
+    proc = git(root, "status", "--porcelain")
     if proc.returncode != 0:
         return []
     return [ln[3:] for ln in proc.stdout.splitlines() if ln[3:] and not ln[3:].startswith(".specs/")]
 
 
 def git_head(root):
-    proc = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=root, capture_output=True, text=True)
+    proc = git(root, "rev-parse", "--short", "HEAD")
     return proc.stdout.strip() if proc.returncode == 0 else "unknown"
 
 
@@ -113,7 +169,8 @@ def main(argv=None):
             label = f"Run {match[1]}" if match else None
             if command and command not in (c for _, c, _ in commands):
                 commands.append((label or cell(command), command, bool(match)))
-    results = {command: run(root, command) for _, command, _ in commands}
+    shell, shell_label = shell_of()
+    results = {command: run(root, command, shell) for _, command, _ in commands}
 
     rows = []  # (check id, proof text, result, line)
     for cid, check in checks.items():
@@ -137,7 +194,7 @@ def main(argv=None):
 
     out = [f"# {args.feature} proofs", "",
            f"**HEAD**: {git_head(root)}",
-           "**Shell**: /bin/sh",
+           f"**Shell**: {shell_label}",
            f"**Result**: {len(rows) - failed} pass, {failed} fail", "",
            "| Proof | Result | Line |", "| --- | --- | --- |"]
     out += [f"| {cid}: {cell(text)} | {result} | {cell(line)} |" for cid, text, result, line in rows]

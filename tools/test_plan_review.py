@@ -371,9 +371,9 @@ def test_review_output_ignored() -> None:
 
 def test_changelog_records_required_review() -> None:
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    # Above 6.5.0, not under a literal [Unreleased]: a release renames that heading.
+    # In the 6.6.0 release that shipped it; newer sections above have their own Changed lists.
     newer, released = changelog.split("\n## [6.5.0]", 1)
-    changed = newer.split("### Changed", 1)[1].split("\n### ", 1)[0]
+    changed = newer.split("\n## [6.6.0]", 1)[1].split("### Changed", 1)[1].split("\n### ", 1)[0]
     assert "`wtk-plan-review` is a required step of every Lean feature plan" in changed
     section = released.split("\n## [6.3.0]", 1)[1].split("\n## [", 1)[0]
     assert (

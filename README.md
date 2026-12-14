@@ -46,7 +46,7 @@ shared phase dependencies. WTK does not provide a package installer executable.
 The full 16-skill WTK set is self-contained: its scripts, assets, and conditional references live
 below the distributed skill directories.
 
-**Runtime requirements.** The bundled validators need Python 3, and `wtk-knowledge-check` needs Bun.
+**Runtime requirements.** The bundled validators and scripts need Python 3.9 or later, and `wtk-knowledge-check` needs Bun.
 When one is absent, run the procedure manually and record that the validator was unavailable.
 
 Retired package installer: see the [cleanup guide](CLEANUP.md).
@@ -119,8 +119,8 @@ inherited settings and missing-role handling. Skills supply responsibilities; WT
 files. Fresh checking sessions and handoffs use the current checkout.
 
 Feature workflow state follows the [artifact lifecycle](.agents/skills/wtk/references/artifacts.md)
-and remains project-owned. The Lean builder runs sequentially, Deep Review is on demand with no
-automatic groups unless a feature requests it. QA uses the project's selected adapter or a capable
+and remains project-owned. The Lean builder runs sequentially, and every feature runs Deep Review until `SHIP`
+([review rounds](.agents/skills/wtk/references/review-rounds.md#deep-review-on-every-feature)). QA uses the project's selected adapter or a capable
 available interface when none is selected. Remediation uses the fixed default `stall_attempts = 3`. When a route
 snapshot is needed, `.specs/features/<feature>/workflow.json` stores each stage's role and resolved model/effort,
 rationale and host limitations scoped to the feature and checkout.
@@ -220,7 +220,8 @@ The public hierarchy is `Feature -> Slice -> Check`:
 2. `wtk-lean` records the reviewed plan and proof-backed checks.
 3. One builder implements whole slices sequentially and commits each coherent slice.
 4. One fresh Verifier checks the complete feature range independently.
-5. QA, Deep Review, and delivery run only when their changed surface and project policy require them.
+5. Deep Review runs on every feature until its verdict is `SHIP`.
+6. QA and delivery run only when their changed surface and project policy require them.
 
 The feature artifacts are `.specs/features/<feature>/request.md`, `plan.md`, `checks.md`, and `verification.md`.
 The project decides its validation command, provider route, QA adapter, and delivery authority.

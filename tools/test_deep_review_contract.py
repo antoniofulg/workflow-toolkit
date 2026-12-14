@@ -5,10 +5,12 @@ Run: python3 tools/test_deep_review_contract.py
 
 from __future__ import annotations
 
+import ast
 import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -28,8 +30,8 @@ RENDER_HTML = SCRIPTS / "render_html.py"
 BUILD_KNOWLEDGE = SCRIPTS / "build_knowledge.py"
 sys.path.insert(0, str(SCRIPTS))
 
-from _common import fingerprint, freeze_snapshot  # noqa: E402
-from build_jobs import validate_cohorts  # noqa: E402
+from _common import fingerprint, freeze_snapshot, manifest_selected  # noqa: E402
+from build_jobs import validate_cohorts, validate_registry  # noqa: E402
 from merge_findings import coverage_ledger, group_duplicates, merge_group, reconcile  # noqa: E402
 
 
@@ -244,13 +246,35 @@ def knowledge_round_one(root: Path) -> tuple[Path, str]:
     out = root / ".wtk-deep-review" / "out"
     result = run_script(BUILD_MANIFEST, root, "--out", str(out), "--base", base)
     assert result.returncode == 0, result.stdout + result.stderr
+    result = run_script(BUILD_KNOWLEDGE, root, "--out", str(out))
+    assert result.returncode == 0, result.stdout + result.stderr
+    sources = json.loads((out / "knowledge.json").read_text(encoding="utf-8"))["sources"]
     (out / "rules.json").write_text(json.dumps({
-        "sources": [{"source": "AGENTS.md", "kind": "instruction", "status": "applied", "reason": "root rules"}],
+        "sources": [
+            {"source": source["path"], "kind": source["kind"],
+             "status": "applied" if source["path"] == "AGENTS.md" else "not-applicable", "reason": "round one"}
+            for source in sources
+        ],
         "rules": [{"id": "R1", "source": "AGENTS.md", "guideline": "Use the alpha skill.", "scope": ["**/*"]}],
     }), encoding="utf-8")
-    (out / "knowledge.json").write_text(json.dumps({"selected_paths": ["source.txt"], "sources": []}), encoding="utf-8")
+    (out / "rules.template.json").unlink()
     (out / "state.json").write_text(json.dumps({"rounds": [{"n": 1, "head": git(root, "rev-parse", "HEAD")}]}), encoding="utf-8")
     return out, base
+
+
+def python_3_9() -> str | None:
+    """A Python 3.9 interpreter: this one, the system one, or `python3.9` on PATH."""
+    if sys.version_info[:2] == (3, 9):
+        return sys.executable
+    for candidate in ("/usr/bin/python3", shutil.which("python3.9")):
+        if not candidate or not os.path.exists(candidate):
+            continue
+        probe = subprocess.run(
+            [candidate, "-c", "import sys; print(sys.version_info[:2] == (3, 9))"], capture_output=True, text=True
+        )
+        if probe.returncode == 0 and probe.stdout.strip() == "True":
+            return candidate
+    return None
 
 
 def raw_defect(raw_id: str, title: str, line: int, end_line: int, suggestion: str) -> dict:
@@ -1132,6 +1156,151 @@ class DeepReviewContractTests(unittest.TestCase):
             self.assertEqual((out / "rules.json").read_bytes(), prior_rules)
             self.assertEqual((out / "knowledge.json").read_bytes(), prior_knowledge)
             self.assertFalse((out / "rules.template.json").exists())
+
+    def test_incremental_knowledge_follows_the_current_selection(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = init_repo(raw)
+            out, base = knowledge_round_one(root)
+            (root / "other.txt").write_text("x\n", encoding="utf-8")
+            git(root, "add", "other.txt")
+            git(root, "commit", "-qm", "fix: other file")
+            manifest = run_script(BUILD_MANIFEST, root, "--out", str(out), "--base", base)
+            self.assertEqual(manifest.returncode, 0, manifest.stdout + manifest.stderr)
+            manifest_json = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest_json["mode"], "incremental")
+            selected = manifest_selected(manifest_json)
+            self.assertEqual(sorted(selected), ["other.txt"])
+            result = run_script(BUILD_KNOWLEDGE, root, "--out", str(out))
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("rules reused from round 1", result.stdout)
+            knowledge = json.loads((out / "knowledge.json").read_text(encoding="utf-8"))
+            self.assertEqual(knowledge["selected_paths"], ["other.txt"])
+            agents = next(source for source in knowledge["sources"] if source["path"] == "AGENTS.md")
+            self.assertEqual(agents["applies_to"], ["other.txt"])
+            self.assertTrue(agents["candidate"])
+            registry = json.loads((out / "rules.json").read_text(encoding="utf-8"))
+            errors = validate_registry(registry, knowledge, selected)
+            self.assertEqual([error for error in errors if "stale" in error], [], errors)
+            self.assertEqual(errors, [])
+
+    def test_rules_rebuilt_when_a_source_becomes_candidate(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = init_repo(raw)
+            skill = root / ".agents" / "skills" / "gamma" / "SKILL.md"
+            skill.parent.mkdir(parents=True)
+            skill.write_text("---\nname: gamma\ndescription: Gamma helper.\n---\n# gamma\n", encoding="utf-8")
+            git(root, "add", ".agents")
+            git(root, "commit", "-qm", "chore: skill")
+            out, base = knowledge_round_one(root)
+            prior = json.loads((out / "knowledge.json").read_text(encoding="utf-8"))["sources"]
+            self.assertFalse(next(s for s in prior if s["path"] == ".agents/skills/gamma/SKILL.md")["candidate"])
+            script = skill.parent / "scripts" / "x.py"
+            script.parent.mkdir()
+            script.write_text("print('x')\n", encoding="utf-8")
+            git(root, "add", ".agents")
+            git(root, "commit", "-qm", "fix: skill script")
+            manifest = run_script(BUILD_MANIFEST, root, "--out", str(out), "--base", base)
+            self.assertEqual(manifest.returncode, 0, manifest.stdout + manifest.stderr)
+            result = run_script(BUILD_KNOWLEDGE, root, "--out", str(out))
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertNotIn("rules reused", result.stdout)
+            self.assertTrue((out / "rules.template.json").is_file())
+            self.assertFalse((out / "rules.json").exists())
+
+    def test_rules_rebuilt_when_the_source_set_changes(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = init_repo(raw)
+            out, base = knowledge_round_one(root)
+            nested = root / "pkg" / "AGENTS.md"
+            nested.parent.mkdir()
+            nested.write_text("# Package rules\n", encoding="utf-8")
+            (root / "pkg" / "mod.txt").write_text("m\n", encoding="utf-8")
+            git(root, "add", "pkg")
+            git(root, "commit", "-qm", "docs: nested rules")
+            manifest = run_script(BUILD_MANIFEST, root, "--out", str(out), "--base", base)
+            self.assertEqual(manifest.returncode, 0, manifest.stdout + manifest.stderr)
+            result = run_script(BUILD_KNOWLEDGE, root, "--out", str(out))
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertNotIn("rules reused", result.stdout)
+            self.assertTrue((out / "rules.template.json").is_file())
+            self.assertFalse((out / "rules.json").exists())
+
+    def test_rules_rebuilt_when_a_source_is_removed(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = init_repo(raw)
+            nested = root / "pkg" / "AGENTS.md"
+            nested.parent.mkdir()
+            nested.write_text("# Package rules\n", encoding="utf-8")
+            git(root, "add", "pkg")
+            git(root, "commit", "-qm", "docs: nested rules")
+            out, base = knowledge_round_one(root)
+            prior = json.loads((out / "knowledge.json").read_text(encoding="utf-8"))["sources"]
+            self.assertIn("pkg/AGENTS.md", [source["path"] for source in prior])
+            git(root, "rm", "-q", "pkg/AGENTS.md")
+            (root / "source.txt").write_text("a\nb\nc\n", encoding="utf-8")
+            git(root, "add", "source.txt")
+            git(root, "commit", "-qm", "fix: drop nested rules")
+            manifest = run_script(BUILD_MANIFEST, root, "--out", str(out), "--base", base)
+            self.assertEqual(manifest.returncode, 0, manifest.stdout + manifest.stderr)
+            result = run_script(BUILD_KNOWLEDGE, root, "--out", str(out))
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertNotIn("rules reused", result.stdout)
+            self.assertNotIn("warn:", result.stdout)
+            self.assertTrue((out / "rules.template.json").is_file())
+            self.assertFalse((out / "rules.json").exists())
+
+    def test_scripts_defer_union_annotations(self) -> None:
+        def annotations(tree: ast.AST):
+            for node in ast.walk(tree):
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    arguments = node.args
+                    for argument in [*arguments.posonlyargs, *arguments.args, *arguments.kwonlyargs,
+                                     arguments.vararg, arguments.kwarg]:
+                        if argument is not None and argument.annotation is not None:
+                            yield argument.annotation
+                    if node.returns is not None:
+                        yield node.returns
+                elif isinstance(node, ast.AnnAssign):
+                    yield node.annotation
+
+        scripts = sorted(SCRIPTS.glob("*.py"))
+        self.assertGreaterEqual(len(scripts), 9)
+        for script in scripts:
+            tree = ast.parse(script.read_text(encoding="utf-8"))
+            has_union = any(
+                isinstance(part, ast.BinOp) and isinstance(part.op, ast.BitOr)
+                for annotation in annotations(tree) for part in ast.walk(annotation)
+            )
+            deferred = any(
+                isinstance(node, ast.ImportFrom) and node.module == "__future__"
+                and any(alias.name == "annotations" for alias in node.names)
+                for node in tree.body
+            )
+            self.assertTrue(deferred or not has_union, f"{script.name}: PEP 604 annotation evaluated at import")
+
+    def test_scripts_start_under_python_3_9(self) -> None:
+        python = python_3_9()
+        if python is None:
+            self.skipTest("no Python 3.9 interpreter on this machine")
+        loader = "import runpy, sys; runpy.run_path(sys.argv[1], run_name='imported')"
+        for script in sorted(SCRIPTS.glob("*.py")):
+            result = subprocess.run([python, "-c", loader, script.name], cwd=SCRIPTS, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, f"{script.name}: {result.stderr}")
+
+    def test_repository_suites_run_under_python_3_9(self) -> None:
+        python = python_3_9()
+        if python is None:
+            self.skipTest("no Python 3.9 interpreter on this machine")
+        tools = Path(__file__).resolve().parent
+        suites = ["test_deep_review_symlink_manifest.py", "test_wtk_lifecycle.py"]
+        if sys.version_info[:2] != (3, 9) and not os.environ.get("WTK_NESTED_PY39"):
+            suites.append(Path(__file__).name)  # on 3.9 this very run is the proof
+        for suite in suites:
+            result = subprocess.run(
+                [python, str(tools / suite)], capture_output=True, text=True,
+                env={**os.environ, "WTK_NESTED_PY39": "1"},
+            )
+            self.assertEqual(result.returncode, 0, f"{suite}: {result.stdout[-2000:]}{result.stderr[-2000:]}")
 
     def test_rules_rebuilt_when_an_applied_source_changed(self) -> None:
         # IT-017 (P3 AC8 boundary)

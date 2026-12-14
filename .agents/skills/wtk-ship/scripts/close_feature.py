@@ -54,7 +54,8 @@ def close_feature(root: Path, feature: str, *, promoted: bool = False) -> Path:
     result = subprocess.run(
         [sys.executable, str(validator), str(target.resolve()), "--root", str(root)],
         cwd=root,
-        text=True,
+        encoding="utf-8",
+        errors="replace",
         capture_output=True,
         check=False,
     )

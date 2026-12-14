@@ -21,6 +21,15 @@ Also adapted from upstream 3.2.0 (commit `586a794`): the request record (`reques
 trailer and untracked check, the capture rule, and the tracer-bullet slice order. Workflow Toolkit
 keeps the checks, proofs and Verifier report that upstream 3.x removed.
 
+Also adapted from upstream 3.4.0 (commit `32147a0`): the `verified_sha` line that opens the Verifier
+report. Adapted from `tlc-spec-driven` 5.1.0 at the same commit, by the same author and under the
+same license: proofs run in bash with `pipefail`, the skipped-line guard, UTF-8 decoding of git and
+proof output, and proofs that hold across commits touching only `.specs/`.
+
+Refused from those releases: the conditional plan-break line, the removal of `request.md`, the 3.4.0
+`review.md` format, and the `tlc-spec-driven` 5.0.0 slice format. Workflow Toolkit reviews every plan
+through `wtk-plan-review` and keeps its own checks and report.
+
 ## License
 
 Creative Commons Attribution 4.0 International (CC BY 4.0).
