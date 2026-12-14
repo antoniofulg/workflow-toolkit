@@ -8,9 +8,10 @@ applicable instruction explicitly dispatches them or when a selected path lies
 under the skill's directory. Direct markdown references
 of candidate skills are included so their load decision is also auditable.
 
-In incremental mode, when no source marked applied in the prior round's
-rules.json changed between effective_base and head, the prior rules.json and
-knowledge.json are copied forward and no template is written.
+knowledge.json is always built for the current selection. In incremental mode
+the prior round's rules.json is carried forward, and no template is written,
+when no source it marks applied changed between effective_base and head, the
+source set is unchanged and no source became a candidate.
 
 The orchestrator reads every pending source, copies rules.template.json to
 rules.json, extracts only verdict-bearing rules verbatim, and changes every
@@ -160,14 +161,18 @@ def explicit_dispatches(
     return sorted(set(sources)), sorted(set(paths))
 
 
-def reuse_prior_rules(repo: Path, out: Path, manifest: dict) -> bool:
-    """Incremental round: carry the prior round's rules forward when none of its applied sources changed."""
+def reusable_prior_round(repo: Path, out: Path, manifest: dict, knowledge: dict) -> int | None:
+    """Incremental round: the prior round whose rules.json still covers this round's registry.
+
+    The prior source decisions hold only when no applied source changed, the source set is the
+    same, and no source that was not a candidate became one for the current selection.
+    """
     if manifest.get("mode") != "incremental":
-        return False
+        return None
     prior_n = int(manifest["round"]) - 1
     archive = out / "rounds" / f"round-{prior_n}"
-    if not (archive / "rules.json").is_file():
-        return False
+    if not (archive / "rules.json").is_file() or not (archive / "knowledge.json").is_file():
+        return None
     try:
         applied = {
             row["source"] for row in read_json(archive / "rules.json")["sources"] if row.get("status") == "applied"
@@ -177,14 +182,17 @@ def reuse_prior_rules(repo: Path, out: Path, manifest: dict) -> bool:
             cwd=repo, capture_output=True, text=True, check=True,
         ).stdout.split()
         if applied & set(changed):
-            return False
-        for name in ("rules.json", "knowledge.json"):
-            shutil.copyfile(archive / name, out / name)
+            return None
+        prior = {source["path"]: source for source in read_json(archive / "knowledge.json")["sources"]}
+        current = {source["path"]: source for source in knowledge["sources"]}
+        if set(prior) != set(current):
+            return None
+        if any(source["candidate"] and not prior[path]["candidate"] for path, source in current.items()):
+            return None
     except (OSError, KeyError, TypeError, RuntimeError, subprocess.CalledProcessError) as error:
-        print(f"warn: prior rules not reused ({error}); building knowledge afresh")
-        return False
-    print(f"rules reused from round {prior_n}")
-    return True
+        print(f"warn: prior rules not reused ({error}); building rules afresh")
+        return None
+    return prior_n
 
 
 def main() -> int:
@@ -197,9 +205,6 @@ def main() -> int:
         manifest = read_json(out / "manifest.json")
         selected = sorted(manifest_selected(manifest))
         signal_tokens = repository_tokens(repo)
-        if reuse_prior_rules(repo, out, manifest):
-            return 0
-
         instruction_text: dict[str, str] = {}
         instructions: list[dict] = []
         for source in walk_named(repo, INSTRUCTION_NAMES):
@@ -328,6 +333,11 @@ def main() -> int:
                 ),
             })
         write_json(out / "knowledge.json", knowledge)
+        prior_n = reusable_prior_round(repo, out, manifest, knowledge)
+        if prior_n is not None:
+            shutil.copyfile(out / "rounds" / f"round-{prior_n}" / "rules.json", out / "rules.json")
+            print(f"rules reused from round {prior_n}")
+            return 0
         write_json(out / "rules.template.json", {"sources": template_sources, "rules": []})
     except (OSError, RuntimeError, ValueError) as error:
         sys.stderr.write(f"{error}\n")

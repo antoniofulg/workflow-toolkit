@@ -16,6 +16,8 @@ in the manifest for every execution engine.
 Exit codes: 0 ok, 1 usage/environment error, 2 git failure.
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import os
