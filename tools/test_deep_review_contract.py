@@ -1225,6 +1225,30 @@ class DeepReviewContractTests(unittest.TestCase):
             self.assertTrue((out / "rules.template.json").is_file())
             self.assertFalse((out / "rules.json").exists())
 
+    def test_rules_rebuilt_when_a_source_is_removed(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = init_repo(raw)
+            nested = root / "pkg" / "AGENTS.md"
+            nested.parent.mkdir()
+            nested.write_text("# Package rules\n", encoding="utf-8")
+            git(root, "add", "pkg")
+            git(root, "commit", "-qm", "docs: nested rules")
+            out, base = knowledge_round_one(root)
+            prior = json.loads((out / "knowledge.json").read_text(encoding="utf-8"))["sources"]
+            self.assertIn("pkg/AGENTS.md", [source["path"] for source in prior])
+            git(root, "rm", "-q", "pkg/AGENTS.md")
+            (root / "source.txt").write_text("a\nb\nc\n", encoding="utf-8")
+            git(root, "add", "source.txt")
+            git(root, "commit", "-qm", "fix: drop nested rules")
+            manifest = run_script(BUILD_MANIFEST, root, "--out", str(out), "--base", base)
+            self.assertEqual(manifest.returncode, 0, manifest.stdout + manifest.stderr)
+            result = run_script(BUILD_KNOWLEDGE, root, "--out", str(out))
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertNotIn("rules reused", result.stdout)
+            self.assertNotIn("warn:", result.stdout)
+            self.assertTrue((out / "rules.template.json").is_file())
+            self.assertFalse((out / "rules.json").exists())
+
     def test_scripts_defer_union_annotations(self) -> None:
         def annotations(tree: ast.AST):
             for node in ast.walk(tree):

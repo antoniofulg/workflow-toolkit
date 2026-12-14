@@ -560,8 +560,9 @@ class WorkflowValidatorTests(unittest.TestCase):
 
     def test_report_requires_a_verified_sha(self) -> None:
         cases = {
-            "missing": ("", "has no `verified_sha: <full sha>` line"),
-            "empty": ("verified_sha:", "has no `verified_sha: <full sha>` line"),
+            "missing": ("", "does not start with a `verified_sha: <full sha>` line"),
+            "empty": ("verified_sha:", "does not start with a `verified_sha: <full sha>` line"),
+            "not the first line": (f"# Title\n\nverified_sha: {FIXTURE_SHA}", "does not start with a `verified_sha: <full sha>` line"),
             "short": ("verified_sha: e4f5a6b", "is not a full 40-character sha"),
             "placeholder": ("verified_sha: <full sha>", "is not a full 40-character sha"),
             "uppercase": (f"verified_sha: {FIXTURE_SHA.upper()}", "is not a full 40-character sha"),

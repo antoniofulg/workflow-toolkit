@@ -281,7 +281,7 @@ CASES = [
      1, "no proof rows"),
     ("validate_verification", "verification.md", "report with no verified_sha line",
      lambda s: re.sub(r"^verified_sha:[^\n]*\n", "", s),
-     1, "no `verified_sha"),
+     1, "does not start with a `verified_sha"),
     ("validate_verification", "verification.md", "verified_sha cut to a short sha",
      lambda s: re.sub(r"^(verified_sha: [0-9a-f]{7})[0-9a-f]+", r"\1", s),
      1, "not a full 40-character sha"),

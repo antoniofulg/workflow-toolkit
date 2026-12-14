@@ -17,7 +17,10 @@ artifacts, so it stays stack-agnostic.
 
 What it checks:
   ERROR  - no verification.md (Verify is the closing step of the flow, not an option)
-  ERROR  - no proofs.md, a proofs.md row that does not read `pass`, or one written at another HEAD
+  ERROR  - the report does not start with `verified_sha: <full sha>`, or that commit is neither HEAD
+           nor an ancestor of it
+  ERROR  - no proofs.md, a proofs.md row that does not read `pass`, or one written off the ancestry
+           of HEAD or before a change outside `.specs/` or to the feature's plan.md or checks.md
   ERROR  - the verdict is FAIL, missing, or still the '[PASS | FAIL]' placeholder
   ERROR  - PASS with no file:line evidence anywhere (evidence-or-zero)
   ERROR  - profile standard/ui with no recomputed Coverage section
@@ -225,9 +228,10 @@ def _proofs_stale(fdir, recorded):
 
 def _verified_sha_errors(fdir, name, text):
     """verified_sha is the commit the Verifier began on: a full sha that is HEAD or one of its ancestors."""
-    match = VERIFIED_SHA_RE.search(text)
+    first = next((line for line in text.splitlines() if line.strip()), "")
+    match = VERIFIED_SHA_RE.match(first)
     if not match or not match[1]:
-        return [f"{name}: verification.md has no `verified_sha: <full sha>` line - the Verifier writes "
+        return [f"{name}: verification.md does not start with a `verified_sha: <full sha>` line - the Verifier writes "
                 f"`git rev-parse HEAD` from when it began"]
     sha = match[1]
     if not FULL_SHA_RE.match(sha):

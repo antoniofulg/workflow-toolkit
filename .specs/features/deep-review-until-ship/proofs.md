@@ -1,8 +1,8 @@
 # deep-review-until-ship proofs
 
-**HEAD**: 5ee9f9c9
+**HEAD**: 5ba0bc87
 **Shell**: /bin/bash -o pipefail
-**Result**: 55 pass, 2 fail
+**Result**: 57 pass, 0 fail
 
 | Proof | Result | Line |
 | --- | --- | --- |
@@ -15,7 +15,7 @@
 | C7: python3 tools/test_phase_skills.py -k test_cadence_verify_references_link_the_rule | pass | exit 0 |
 | C8: python3 tools/test_phase_skills.py -k test_cadence_homes_link_the_rule | pass | exit 0 |
 | C8: bun test tools/shared/tests/qa-skills.test.ts -t "uses the canonical hierarchy and approved workflow | pass | exit 0 |
-| C8: run dist / ✔ execution selection and current WTK catalog are consistent | pass | ✔ execution selection and current WTK catalog are consistent (18.446917ms) |
+| C8: run dist / ✔ execution selection and current WTK catalog are consistent | pass | ✔ execution selection and current WTK catalog are consistent (19.028084ms) |
 | C9: python3 tools/test_phase_skills.py -k test_cadence_old_wording_is_absent | pass | exit 0 |
 | C10: python3 tools/test_phase_skills.py -k test_cadence_rule_replaces_the_old_sentences | pass | exit 0 |
 | C11: python3 tools/test_phase_skills.py -k test_cadence_ship_requires_ship_on_the_delivered_head | pass | exit 0 |
@@ -36,10 +36,10 @@
 | C20: run review / test_rules_rebuilt_when_a_source_becomes_candidate ok | pass | test_rules_rebuilt_when_a_source_becomes_candidate (__main__.DeepReviewContractTests) ... ok |
 | C20: run review / test_rules_rebuilt_when_the_source_set_changes ok | pass | test_rules_rebuilt_when_the_source_set_changes (__main__.DeepReviewContractTests) ... ok |
 | C21: awk '/^## \[Unreleased\]/{on=1;next} /^## \[/{on=0} on' CHANGELOG.md / grep -c -E 'every feature/rev | pass | exit 0 |
-| C22: grep -q 'rodar o deep review até ter o status de ship' knowledge/raw/2026-12-13-deep-review-until-sh | fail | exit 1 |
+| C22: grep -q 'rodar o deep review até ter o status de ship' knowledge/raw/2026-12-13-deep-review-until-sh | pass | exit 0 |
 | C22: grep -q '2026-12-13-deep-review-until-ship.md' knowledge/wiki/decisions/deep-review-cadence.md && gr | pass | exit 0 |
 | C22: ! grep -n -i -E 'on[- ]demand' knowledge/wiki/index.md knowledge/wiki/decisions/index.md knowledge/w | pass | exit 0 |
-| C22: bun run knowledge | fail | exit 1 |
+| C22: bun run knowledge | pass | exit 0 |
 | C23: ! git diff main -- package.json '.agents/skills/*/SKILL.md' / grep -E '^[+-].*version' | pass | exit 0 |
 | C24: bun run test:all | pass | exit 0 |
 | C25: run lean / test_proof_failing_before_a_pipe_fails ok | pass | test_proof_failing_before_a_pipe_fails (__main__.WorkflowValidatorTests) ... ok |
@@ -123,18 +123,18 @@ bun test v1.4.0 (34cbb9a40)
  41 filtered out
  0 fail
  28 expect() calls
-Ran 1 test across 1 file. [10.00ms]
+Ran 1 test across 1 file. [11.00ms]
 ```
 
 `Run dist` - exit 0
 
 ```
-✔ full WTK set has sixteen skills and no WTK config payload (49.179083ms)
-✔ execution selection and current WTK catalog are consistent (18.446917ms)
-✔ Skills CLI discovers every WTK skill when the source lock has no self entries (155.2175ms)
-✔ skill installation leaves project harness files untouched (18.736625ms)
-✔ distribution has no npm install command or adoption manifest (0.332875ms)
-✔ WTK routes resolve references without optional companions (9.513708ms)
+✔ full WTK set has sixteen skills and no WTK config payload (56.49475ms)
+✔ execution selection and current WTK catalog are consistent (19.028084ms)
+✔ Skills CLI discovers every WTK skill when the source lock has no self entries (182.976625ms)
+✔ skill installation leaves project harness files untouched (20.004625ms)
+✔ distribution has no npm install command or adoption manifest (0.318625ms)
+✔ WTK routes resolve references without optional companions (9.1415ms)
 ℹ tests 6
 ℹ suites 0
 ℹ pass 6
@@ -142,7 +142,7 @@ Ran 1 test across 1 file. [10.00ms]
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 288.205042
+ℹ duration_ms 324.195667
 ```
 
 `python3 tools/test_phase_skills.py -k test_cadence_old_wording_is_absent` - exit 0
@@ -196,7 +196,7 @@ bun test v1.4.0 (34cbb9a40)
  41 filtered out
  0 fail
  22 expect() calls
-Ran 1 test across 1 file. [7.00ms]
+Ran 1 test across 1 file. [10.00ms]
 ```
 
 `python3 tools/test_phase_skills.py -k test_cadence_on_demand_setting_limits_the_rule` - exit 0
@@ -226,7 +226,7 @@ test_unknown_sweeps_are_rejected (__main__.DeepReviewContractTests) ... ok
 test_validate_only_rejects_source_drift_before_accepting_valid_output (__main__.DeepReviewContractTests) ... ok
 
 ----------------------------------------------------------------------
-Ran 54 tests in 21.484s
+Ran 54 tests in 22.522s
 
 OK
 ```
@@ -243,7 +243,7 @@ OK
 (no output)
 ```
 
-`grep -q 'rodar o deep review até ter o status de ship' knowledge/raw/2026-12-13-deep-review-until-sh` - exit 1
+`grep -q 'rodar o deep review até ter o status de ship' knowledge/raw/2026-12-13-deep-review-until-sh` - exit 0
 
 ```
 (no output)
@@ -261,20 +261,11 @@ OK
 (no output)
 ```
 
-`bun run knowledge` - exit 1
+`bun run knowledge` - exit 0
 
 ```
 $ bun .agents/skills/wtk-knowledge-check/scripts/cli.ts
-
-knowledge: drift — the source moved on after the concept recorded it; re-read it and bump last_modified.
-  This compares author dates, which a rebase preserves; an uncommitted edit does not show here,
-  so a green run is not final. A source and the concept citing it are exempt while their last
-  change is the same commit; set last_modified to the day you commit rather than leaning on that.
-  knowledge/wiki/decisions/workflow-toolkit-contract.md: source "../../raw/2026-11-27-upstream-adoptions-lean-discover-deep-review.md" changed on 2026-11-28, concept records 2026-11-27
-  knowledge/wiki/decisions/upstream-adoption.md: source "../../raw/2026-11-27-upstream-adoptions-lean-discover-deep-review.md" changed on 2026-11-28, concept records 2026-11-27
-
-knowledge: 2 error(s), 0 warning(s)
-error: script "knowledge" exited with code 1
+knowledge: bundle is conformant, in sync and fully harvested in /Users/antoniofulgencio/orca/workspaces/workflow-toolkit/deep-review-until-ship
 ```
 
 `! git diff main -- package.json '.agents/skills/*/SKILL.md' / grep -E '^[+-].*version'` - exit 0
@@ -293,12 +284,12 @@ ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 .............
 ----------------------------------------------------------------------
-Ran 80 tests in 15.368s
+Ran 80 tests in 13.765s
 
 OK
 .....
 ----------------------------------------------------------------------
-Ran 5 tests in 0.296s
+Ran 5 tests in 0.303s
 
 OK
 ```
@@ -318,7 +309,7 @@ test_visual_provenance_and_results_reach_completion_cli (__main__.WorkflowValida
 test_windows_bash_is_git_for_windows (__main__.WorkflowValidatorTests) ... ok
 
 ----------------------------------------------------------------------
-Ran 80 tests in 12.585s
+Ran 80 tests in 12.094s
 
 OK
 ```

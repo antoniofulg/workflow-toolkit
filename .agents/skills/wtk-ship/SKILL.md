@@ -58,7 +58,7 @@ project's tracking convention; `close_feature.py` applies only to Lean feature d
 
 Every feature is delivered on a `SHIP` verdict ([review rounds](../wtk/references/review-rounds.md#deep-review-on-every-feature)). Before the push, read the last round of `.wtk-deep-review/<target>/state.json` in this checkout: its verdict is `SHIP`, and its `head` is the delivered head or `git diff --name-only <head>..HEAD` lists only paths under `.specs/features/<feature>/`.
 
-When that file is absent, the verdict differs, or any other path changed after `head`, a merge from main included, run the missing round first: incremental when prior state exists, full otherwise. Write the record below only from that file, never from memory or a report.
+When that file is absent, the verdict differs, or any other path changed after `head`, a merge from main included, run the missing round first: incremental when prior state exists, full otherwise. Write the record below only from that file, never from memory or a report. The promotion and cleanup commits of closeout step 3 do not reopen the gate.
 
 Put `Deep Review: SHIP, round <n>, reviewed_head <full sha>` in the pull request description. Under `deep review: on demand` in the project's [settings](../wtk/references/project-settings.md), this gate applies only to a review that ran.
 
