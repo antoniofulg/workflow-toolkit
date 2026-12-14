@@ -1,0 +1,16 @@
+# Request
+
+Task from the owner (Antonio), 2026-12-13, relayed from his Plaaay session: change the Workflow Toolkit's Deep Review cadence. Today the toolkit treats Deep Review as on demand. The owner's decision: Deep Review must run on every feature and repeat rounds until its verdict is SHIP. His words: "Nós vamos rodar o deep review até ter o status de ship em todas as features" and "Essa de review deve ocorrer até ter o status de ship".
+
+What to do:
+1. Read this repo's AGENTS.md and follow its own workflow for changing the toolkit (tests, changelog, knowledge wiki, release rules). Read the accepted decision knowledge/wiki/decisions/deep-review-cadence.md first: this task supersedes it, so follow its supersession rules instead of silently contradicting it.
+2. Find every place that states or implements the on-demand default and make them agree with the new rule. Known starting points (not a complete list): .agents/skills/wtk/references/agent-selection.md (the `deep_review` stage row), .agents/skills/wtk/references/review-rounds.md, .agents/skills/wtk-lean/SKILL.md and its scripts/workflow_route.py ("keeps Deep Review on demand"), .agents/skills/wtk-lean/references/verify.md, .agents/skills/wtk-implement/references/verify.md, .agents/skills/wtk-ship, .agents/skills/wtk-deep-review/SKILL.md, README.md, tools/test_plan_review.py, tools/shared/tests/qa-skills.test.ts and the other tests under tools/.
+3. Target behaviour: after the independent Verifier passes, the feature runs Deep Review; findings are fixed and rounds repeat (incremental remediation checks) until the verdict is SHIP; delivery (wtk-ship) requires a SHIP verdict on the delivered head and records the verdict and reviewed head; the existing stall rule (stop after the configured consecutive non-progress attempts and return to the user) stays. Decide and state how bounded maintenance and documentation-only changes are treated (the owner said "all features"; do not extend it to non-feature maintenance without saying so), and whether a project can still opt out through its AGENTS.md settings. Keep the change as small as the rule allows.
+4. Two toolkit defects found while running Deep Review in Plaaay today, fix them if they are in scope of your change, otherwise file them in the PR description:
+   - wtk-deep-review scripts need Python 3.10+ (PEP 604 unions) and crash under the macOS system python3 (3.9) with a TypeError at import; either state the requirement and fail with a clear message, or make them 3.9-compatible.
+   - In an incremental round, build_knowledge.py `reuse_prior_rules` copies the prior round's knowledge.json, whose `selected_paths` is the previous selection; build_jobs.py then rejects it with "knowledge.json: selected paths are stale; rerun build_knowledge.py", and rerunning reuses the stale file again. The round can only proceed by hand-editing knowledge.json.
+5. Deliver a pull request against main with the toolkit's own checks green. Do not merge and do not cut a release; the owner decides both. Reply to the owner in Brazilian Portuguese; repo docs and code in English.
+
+Context you may need: Plaaay already changed its own AGENTS.md to this rule (its PR #755), so the toolkit default should now match what that project states.
+
+Captures: none
