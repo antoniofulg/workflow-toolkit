@@ -1,6 +1,6 @@
 # deep-review-until-ship proofs
 
-**HEAD**: 5ba0bc87
+**HEAD**: 2204d85a
 **Shell**: /bin/bash -o pipefail
 **Result**: 57 pass, 0 fail
 
@@ -15,7 +15,7 @@
 | C7: python3 tools/test_phase_skills.py -k test_cadence_verify_references_link_the_rule | pass | exit 0 |
 | C8: python3 tools/test_phase_skills.py -k test_cadence_homes_link_the_rule | pass | exit 0 |
 | C8: bun test tools/shared/tests/qa-skills.test.ts -t "uses the canonical hierarchy and approved workflow | pass | exit 0 |
-| C8: run dist / ✔ execution selection and current WTK catalog are consistent | pass | ✔ execution selection and current WTK catalog are consistent (19.028084ms) |
+| C8: run dist / ✔ execution selection and current WTK catalog are consistent | pass | ✔ execution selection and current WTK catalog are consistent (14.53475ms) |
 | C9: python3 tools/test_phase_skills.py -k test_cadence_old_wording_is_absent | pass | exit 0 |
 | C10: python3 tools/test_phase_skills.py -k test_cadence_rule_replaces_the_old_sentences | pass | exit 0 |
 | C11: python3 tools/test_phase_skills.py -k test_cadence_ship_requires_ship_on_the_delivered_head | pass | exit 0 |
@@ -123,18 +123,18 @@ bun test v1.4.0 (34cbb9a40)
  41 filtered out
  0 fail
  28 expect() calls
-Ran 1 test across 1 file. [11.00ms]
+Ran 1 test across 1 file. [36.00ms]
 ```
 
 `Run dist` - exit 0
 
 ```
-✔ full WTK set has sixteen skills and no WTK config payload (56.49475ms)
-✔ execution selection and current WTK catalog are consistent (19.028084ms)
-✔ Skills CLI discovers every WTK skill when the source lock has no self entries (182.976625ms)
-✔ skill installation leaves project harness files untouched (20.004625ms)
-✔ distribution has no npm install command or adoption manifest (0.318625ms)
-✔ WTK routes resolve references without optional companions (9.1415ms)
+✔ full WTK set has sixteen skills and no WTK config payload (49.375333ms)
+✔ execution selection and current WTK catalog are consistent (14.53475ms)
+✔ Skills CLI discovers every WTK skill when the source lock has no self entries (150.862833ms)
+✔ skill installation leaves project harness files untouched (19.036833ms)
+✔ distribution has no npm install command or adoption manifest (0.294917ms)
+✔ WTK routes resolve references without optional companions (8.547625ms)
 ℹ tests 6
 ℹ suites 0
 ℹ pass 6
@@ -142,7 +142,7 @@ Ran 1 test across 1 file. [11.00ms]
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 324.195667
+ℹ duration_ms 280.027166
 ```
 
 `python3 tools/test_phase_skills.py -k test_cadence_old_wording_is_absent` - exit 0
@@ -196,7 +196,7 @@ bun test v1.4.0 (34cbb9a40)
  41 filtered out
  0 fail
  22 expect() calls
-Ran 1 test across 1 file. [10.00ms]
+Ran 1 test across 1 file. [11.00ms]
 ```
 
 `python3 tools/test_phase_skills.py -k test_cadence_on_demand_setting_limits_the_rule` - exit 0
@@ -226,7 +226,7 @@ test_unknown_sweeps_are_rejected (__main__.DeepReviewContractTests) ... ok
 test_validate_only_rejects_source_drift_before_accepting_valid_output (__main__.DeepReviewContractTests) ... ok
 
 ----------------------------------------------------------------------
-Ran 54 tests in 22.522s
+Ran 55 tests in 20.919s
 
 OK
 ```
@@ -265,7 +265,11 @@ OK
 
 ```
 $ bun .agents/skills/wtk-knowledge-check/scripts/cli.ts
-knowledge: bundle is conformant, in sync and fully harvested in /Users/antoniofulgencio/orca/workspaces/workflow-toolkit/deep-review-until-ship
+
+knowledge: gap — durable knowledge in .specs/ that no concept has harvested yet
+  .specs/features/deep-review-until-ship/verification.md: feature "deep-review-until-ship" is verified but no concept cites its verification
+
+knowledge: 0 error(s), 1 warning(s)
 ```
 
 `! git diff main -- package.json '.agents/skills/*/SKILL.md' / grep -E '^[+-].*version'` - exit 0
@@ -279,17 +283,17 @@ knowledge: bundle is conformant, in sync and fully harvested in /Users/antoniofu
 ```
   text = open(vpath, encoding="utf-8", errors="replace").read()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
-/Users/antoniofulgencio/orca/workspaces/workflow-toolkit/deep-review-until-ship/.agents/skills/wtk-lean/scripts/validate_verification.py:139: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/antoniofulgencio/orca/workspaces/workflow-toolkit/deep-review-until-ship/.agents/skills/wtk-lean/scripts/fixtures/checks.md' mode='r' encoding='utf-8'>
+/Users/antoniofulgencio/orca/workspaces/workflow-toolkit/deep-review-until-ship/.agents/skills/wtk-lean/scripts/validate_verification.py:142: ResourceWarning: unclosed file <_io.TextIOWrapper name='/Users/antoniofulgencio/orca/workspaces/workflow-toolkit/deep-review-until-ship/.agents/skills/wtk-lean/scripts/fixtures/checks.md' mode='r' encoding='utf-8'>
   body = open(path, encoding="utf-8", errors="replace").read()
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 .............
 ----------------------------------------------------------------------
-Ran 80 tests in 13.765s
+Ran 80 tests in 12.416s
 
 OK
 .....
 ----------------------------------------------------------------------
-Ran 5 tests in 0.303s
+Ran 5 tests in 0.593s
 
 OK
 ```
@@ -309,7 +313,7 @@ test_visual_provenance_and_results_reach_completion_cli (__main__.WorkflowValida
 test_windows_bash_is_git_for_windows (__main__.WorkflowValidatorTests) ... ok
 
 ----------------------------------------------------------------------
-Ran 80 tests in 12.094s
+Ran 80 tests in 14.315s
 
 OK
 ```
