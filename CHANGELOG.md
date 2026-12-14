@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [6.7.0] - 2026-12-14
+
 ### Changed
 
 - Deep Review runs on every feature until its verdict is `SHIP`: one discovery round after the
