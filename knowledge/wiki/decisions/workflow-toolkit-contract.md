@@ -57,7 +57,7 @@ sources:
   - id: adoptions
     resource: ../../raw/2026-11-27-upstream-adoptions-lean-discover-deep-review.md
     title: Maintainer-approved Lean 3.2, Discover 0.10 and Deep Review adoptions
-    last_modified: 2026-11-27
+    last_modified: 2026-11-28
   - id: generalization
     resource: ../../raw/2026-11-06-skill-pack-generalization.md
     title: Maintainer-approved skill-pack generalization

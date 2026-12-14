@@ -1,7 +1,7 @@
 # Deep Review on every feature until SHIP — maintainer decision
 
-Date: 2026-12-13. Source: the maintainer's written request for branch
-`antoniofulg/deep-review-until-ship` and the approval of its plan ("Perfeito"). The request asked for
+Date: 2026-12-13. Source: the maintainer's written request for the
+Deep Review until SHIP feature and the approval of its plan ("Perfeito"). The request asked for
 the knowledge records to be updated.
 
 The maintainer's words, verbatim (Portuguese):

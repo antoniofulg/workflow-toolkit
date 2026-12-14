@@ -1,8 +1,8 @@
 # TLC spec-lean 3.4 and spec-driven 5.1 adoption — maintainer-approved changes
 
 Date: 2026-12-13. Source: the maintainer's acceptance of the recommendation list ("Perfeito, pode
-usar suas recomendações") and the approval of the plan for branch
-`antoniofulg/deep-review-until-ship`, which carried the list as slice S6.
+usar suas recomendações") and the approval of the plan for the
+Deep Review until SHIP feature, which carried the list as slice S6.
 
 Upstream: Tech Leads Club `agent-skills` at commit `32147a035b53393046d572b31bcf9dc2a7e5b5c9`, where
 `tlc-spec-lean` is 3.4.0 (registry content hash

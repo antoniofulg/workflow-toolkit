@@ -13,7 +13,7 @@ sources:
   - id: adoptions
     resource: ../../raw/2026-11-27-upstream-adoptions-lean-discover-deep-review.md
     title: Maintainer-approved Lean 3.2, Discover 0.10 and Deep Review adoptions
-    last_modified: 2026-11-27
+    last_modified: 2026-11-28
   - id: lean-2-2
     resource: ../../raw/2026-11-11-tlc-lean-2-2-adoption.md
     title: Maintainer-approved TLC spec-lean 2.2 adoption
