@@ -19,6 +19,7 @@ optional; an absent key takes the default shown. The Lean `profile` stays under 
 - commit validator: `<command>`
 - execution metrics: on
 - merge: stop at the pull request; two approving reviews
+- deep review: on demand
 - test-review scopes: billing page = `src/billing/`, `tests/billing/`
 - test-audit: logs `<CI run log source>`; summary `<runner summary format>`; component `<path>` · integration `<path>` · e2e `<path>`; lanes `<shard layout, workers>`
 ```
@@ -33,5 +34,6 @@ optional; an absent key takes the default shown. The Lean `profile` stays under 
 | `commit validator` | Lean [build](../../wtk-lean/references/build.md) | `check_commit.py` |
 | `execution metrics` | [Execution metrics](execution-metrics.md) | Off |
 | `merge` | `wtk-ship` | Ship authorizes push, one pull request and merge; branch protection and required checks still apply |
+| `deep review` | [Review rounds](review-rounds.md#deep-review-on-every-feature), `wtk-ship` | `every feature`: Deep Review runs on every feature until `SHIP`. `on demand` runs it only when invoked. Ask about any other value and read it as `every feature` until answered |
 | `test-review scopes` | `wtk-test-review`, `wtk-test-audit` | Scope paths found by tracing the code |
 | `test-audit` | `wtk-test-audit` | The hosting provider's run logs, the runner's own summary, test roots traced from the code, one lane |

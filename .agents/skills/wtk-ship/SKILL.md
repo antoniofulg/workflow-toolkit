@@ -24,6 +24,10 @@ merge. Closed artifacts may remain in Git; do not
 recreate them merely to satisfy this entrypoint. Apply active feature closeout only to unverified
 feature work or a substantive change whose named risk requires that scope.
 
+Bounded maintenance on work already delivered, with no feature directory or modular feature
+artifact in the checkout, needs no Deep Review. While those artifacts exist, the
+[Deep Review gate](#deep-review-gate) applies to every change.
+
 ## Active feature closeout
 
 An active Lean feature has `.specs/features/<feature>/plan.md`, `checks.md`, and independent
@@ -38,7 +42,7 @@ when a feature snapshot is required. Delegation follows
 2. Apply incremental impact selection from `.agents/skills/wtk/references/validation.md`, including merges from main.
    Run invalidated proofs and reuse valid evidence; a full gate needs that reference's trigger or an
    explicit human request. Run selected `wtk-deep-review`, security, UI and QA procedures only for
-   their affected scope.
+   their affected scope, then pass the [Deep Review gate](#deep-review-gate).
 3. Promote durable decisions, lessons, product promises, architecture rules, and QA evidence to
    their owning stores. Promotion is semantic work; do not invent an automatic knowledge merger.
 4. After promotion is complete, delete the entire transient feature directory with
@@ -47,8 +51,16 @@ when a feature snapshot is required. Delegation follows
 
 **Modular closeout.** Modular work carries `.tasks/<name>.md`, `.checks/<feature>.md` and the
 Verifier's `.checks/<feature>.verified.md`. Confirm that report's verdict passes with every check
-proven, then apply steps 2 and 3 to its scope. Keep or delete those working files under the
+proven, then apply steps 2 and 3, the Deep Review gate included, to its scope. Keep or delete those working files under the
 project's tracking convention; `close_feature.py` applies only to Lean feature directories.
+
+## Deep Review gate
+
+Every feature is delivered on a `SHIP` verdict ([review rounds](../wtk/references/review-rounds.md#deep-review-on-every-feature)). Before the push, read the last round of `.wtk-deep-review/<target>/state.json` in this checkout: its verdict is `SHIP`, and its `head` is the delivered head or `git diff --name-only <head>..HEAD` lists only paths under `.specs/features/<feature>/`.
+
+When that file is absent, the verdict differs, or any other path changed after `head`, a merge from main included, run the missing round first: incremental when prior state exists, full otherwise. Write the record below only from that file, never from memory or a report.
+
+Put `Deep Review: SHIP, round <n>, reviewed_head <full sha>` in the pull request description. Under `deep review: on demand` in the project's [settings](../wtk/references/project-settings.md), this gate applies only to a review that ran.
 
 ## Delivery authority
 

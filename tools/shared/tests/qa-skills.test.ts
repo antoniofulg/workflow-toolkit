@@ -539,7 +539,8 @@ describe("configurable review policy", () => {
     expect(agents).toContain("Feature -> Slice -> Check");
     expect(agents).toMatch(/agent selection.*agent-selection\.md/);
     expect(reviewRounds).toContain("wtk-lean/scripts/workflow_route.py");
-    expect(reviewRounds).toContain("Deep Review is on demand by default");
+    expect(reviewRounds).toContain("repeat until the verdict is `SHIP`");
+    expect(reviewRounds).not.toMatch(/on demand by default/);
     expect(wtkShip).not.toContain("wtk-config");
 
     expect(readme).toMatch(/Agent selection.*agent-selection\.md/);
@@ -549,7 +550,7 @@ describe("configurable review policy", () => {
     expect(reviewRounds).toContain("wtk-deep-review** (resolved implementation groups)");
     expect(reviewRounds).not.toContain("wtk-deep-review** (every slice)");
     const finalGroupInstruction =
-      "Before final QA, complete any pending wtk-deep-review group; Deep Review runs on demand, so nothing waits for it unless one was requested.";
+      "Before final QA, the feature's Deep Review reaches `SHIP`.";
     const qaHeading = "## The feature closing step";
     const remediationInstruction =
       "For QA code remediation, review only `reviewed_head..HEAD`, then re-walk affected scenario rows.";
@@ -1029,7 +1030,7 @@ describe("testing policy", () => {
     const settings = readRepositoryFile(owner);
     expect(settings).toMatch(/^## wtk-settings$/m);
     for (const key of ["tiers", "mutation", "quarantine", "qa root", "compatibility", "language",
-      "commit validator", "execution metrics", "merge", "test-review scopes", "test-audit"]) {
+      "commit validator", "execution metrics", "merge", "deep review", "test-review scopes", "test-audit"]) {
       expect(settings).toContain(`\`${key}\``);
     }
     const linksTo = (path: string) =>

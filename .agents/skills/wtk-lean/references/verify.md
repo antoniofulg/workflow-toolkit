@@ -313,6 +313,9 @@ to production, so it carries a FAIL to the last round rather than softening into
 Route gaps back to an implementer as fix work and re-verify, bounded to **three** rounds before
 escalating to the user.
 
+After a passing report, the coordinator runs the feature's
+[Deep Review](../../wtk/references/review-rounds.md#deep-review-on-every-feature) before QA and delivery.
+
 ## Re-verifying after a fix
 
 A later round is scoped by two things: **the fix's diff, and every verdict that was not PASS.**

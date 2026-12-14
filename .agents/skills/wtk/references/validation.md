@@ -17,7 +17,7 @@ each proof or suite, not by file count, task label, commit identity or elapsed t
 | Mixed documentation and executable change | Canonical tests for the changed executable behavior, then [fix verification](#fix-verification) |
 | Feature slice | Named proofs and the scoped gate |
 | Closing a task with an e2e surface | The consuming project's scoped e2e gate, filtered by the feature marker |
-| Feature close | Fresh full-feature Verifier and the selected local/full gates |
+| Feature close | Fresh full-feature Verifier, then Deep Review on every feature until `SHIP` ([review rounds](review-rounds.md#deep-review-on-every-feature)), and the selected local/full gates |
 
 Bounded corrections do not start a feature plan, deep review or QA cycle. A missing UI
 selector is reported after the narrowest applicable check, not promoted to full e2e. Escalate only

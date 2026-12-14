@@ -33,7 +33,7 @@ do not create an agent or load every skill merely to fill the table.
 | `implementation` | `wtk-lean` Build or `wtk-implement`; one sequential builder |
 | `verification` | A fresh non-author session; the complete feature range and every check, or a fix's diff under [fix verification](validation.md#fix-verification) |
 | `qa` | One `wtk-qa-plan` or `wtk-qa-execute` phase per packet |
-| `deep_review` | `wtk-deep-review`, on demand, with its existing job bounds |
+| `deep_review` | `wtk-deep-review`, every feature, until `SHIP` ([review rounds](review-rounds.md#deep-review-on-every-feature)), with its existing job bounds |
 | `remediation` | Authorized fixes under the active workflow and review policy |
 | `delivery` | `wtk-ship` within the user's delivery authority |
 
@@ -86,7 +86,7 @@ python3 .agents/skills/wtk-lean/scripts/workflow_route.py \
 ```
 
 Exit 0 returns a version 4 `workflow.json` with the exact stages, feature/checkout scope, Git
-revision, approved verification profile, sequential builder and on-demand Deep Review.
+revision, approved verification profile and sequential builder; Deep Review runs on every feature until `SHIP`.
 Exit 2 rejects malformed, stale, foreign or unsafe input without replacing prior state.
 Resume with the same command or omit `--selection-file` to validate and reuse the frozen snapshot.
 `--slices` and `--verification-profile` are assertions; `--refresh` recomputes snapshot metadata

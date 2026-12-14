@@ -331,6 +331,136 @@ def test_ui_and_delivery_boundaries_stay_local() -> None:
     assert "force-push" in ship and "direct push to `main`" in ship
 
 
+ROUNDS = "wtk/references/review-rounds.md"
+SHIP = "wtk-ship/SKILL.md"
+SETTINGS = "wtk/references/project-settings.md"
+RULE_LINK = "review-rounds.md#deep-review-on-every-feature"
+REPO_README = "../../README.md"
+REPO_AGENTS = "../../AGENTS.md"
+
+
+def test_cadence_rule_runs_after_the_verifier() -> None:
+    assert owns(ROUNDS, "When its independent Verifier passes", "one `wtk-deep-review` discovery round",
+                "`<feature base>..HEAD`", "before final QA and delivery")
+    assert owns(ROUNDS, "Before final QA, the feature's Deep Review reaches `SHIP`")
+
+
+def test_cadence_rule_repeats_until_ship() -> None:
+    assert owns(ROUNDS, "While the verdict is `FIX_BEFORE_SHIP`", "one incremental remediation check",
+                "`reviewed_head..HEAD`", "repeat until the verdict is `SHIP`")
+    assert owns(ROUNDS, "**wtk-deep-review**", "Every feature", "until the verdict is `SHIP` or `stall_attempts` halts")
+
+
+def test_cadence_rule_halts_on_stall() -> None:
+    assert owns(ROUNDS, "Halt after three attempts (`stall_attempts`)", "without measurable progress",
+                "return to the user without delivery")
+    assert owns(ROUNDS, "[Escalation](#escalation) still halts a stalled loop")
+
+
+def test_cadence_rule_returns_rework_to_the_user() -> None:
+    assert owns(ROUNDS, "On `REWORK`, stop remediation", "return the structural rationale to the user")
+
+
+def test_cadence_rule_scopes_to_feature_artifacts() -> None:
+    assert owns(ROUNDS, "A feature is work carrying Lean artifacts", "checks-only `checks.md`",
+                "modular `.tasks`/`.checks` artifacts", "whatever kind of file it changes")
+    for excluded in ("bounded maintenance", "documentation-only", "instruction-only", "filed-issue fixes"):
+        assert owns(ROUNDS, "Work run without those artifacts starts no Deep Review", excluded), excluded
+    assert owns(ROUNDS, "A Minor-only batch starts none either")
+
+
+def test_cadence_agent_selection_states_every_feature() -> None:
+    selection = "wtk/references/agent-selection.md"
+    assert owns(selection, "| `deep_review` |", "every feature, until `SHIP`", RULE_LINK)
+    assert owns(selection, "version 4 `workflow.json`", "Deep Review runs on every feature until `SHIP`")
+
+
+def test_cadence_verify_references_link_the_rule() -> None:
+    for verify in ("wtk-lean/references/verify.md", "wtk-implement/references/verify.md"):
+        text = (SKILLS / verify).read_text(encoding="utf-8")
+        assert owns(verify, "After a passing report", "Deep Review", RULE_LINK, "before QA and delivery"), verify
+        assert text.count(RULE_LINK) == 1, verify
+        assert "FIX_BEFORE_SHIP" not in text, f"{verify} restates the procedure"
+
+
+def test_cadence_homes_link_the_rule() -> None:
+    assert owns("wtk-lean/SKILL.md", "every feature runs Deep Review until `SHIP`", RULE_LINK)
+    assert owns("wtk-deep-review/SKILL.md", "Every feature runs this review", "until `SHIP`", RULE_LINK)
+    assert owns("wtk/references/validation.md", "| Feature close |", "Deep Review on every feature until `SHIP`", RULE_LINK)
+    assert owns(REPO_README, "every feature runs Deep Review until `SHIP`", RULE_LINK)
+    assert owns(REPO_AGENTS, "Deep Review on every feature until `SHIP`", RULE_LINK)
+    for home in ("wtk-lean/SKILL.md", "wtk-deep-review/SKILL.md", "wtk/references/validation.md", REPO_README, REPO_AGENTS):
+        text = " ".join((SKILLS / home).read_text(encoding="utf-8").split())
+        assert "incremental remediation check over" not in text, f"{home} restates the procedure"
+
+
+def test_cadence_old_wording_is_absent() -> None:
+    sources = [path.relative_to(SKILLS).as_posix() for path in sorted(SKILLS.rglob("*.md"))]
+    for relative in [*sources, REPO_README, REPO_AGENTS]:
+        for block in blocks(relative):
+            if not re.search(r"on[- ]demand", block, re.IGNORECASE):
+                continue
+            if not re.search(r"deep[- _]review", block, re.IGNORECASE):
+                continue
+            allowed = "deep review: on demand" in block or block.startswith("| `deep review` |")
+            assert allowed, f"{relative}: {block[:120]}"
+
+
+def test_cadence_rule_replaces_the_old_sentences() -> None:
+    text = (SKILLS / ROUNDS).read_text(encoding="utf-8")
+    assert len(text.splitlines()) < 160
+    for old in ("on demand by default", "nothing waits for it unless one was requested",
+                "until no Critical/Major is open or `stall_attempts` halts |"):
+        assert old not in text, old
+
+
+def test_cadence_ship_requires_ship_on_the_delivered_head() -> None:
+    assert owns(SHIP, "read the last round of `.wtk-deep-review/<target>/state.json`", "its verdict is `SHIP`",
+                "its `head` is the delivered head", "`git diff --name-only <head>..HEAD`",
+                "only paths under `.specs/features/<feature>/`")
+    assert owns(SHIP, "then pass the [Deep Review gate](#deep-review-gate)")
+    assert owns(SHIP, "Modular closeout", "the Deep Review gate included")
+
+
+def test_cadence_ship_runs_the_missing_round() -> None:
+    for trigger in ("When that file is absent", "the verdict differs", "any other path changed after `head`",
+                    "a merge from main included"):
+        assert owns(SHIP, trigger, "run the missing round first", "incremental when prior state exists"), trigger
+    assert owns(SHIP, "Write the record below only from that file", "never from memory or a report")
+
+
+def test_cadence_ship_records_the_review_line() -> None:
+    assert owns(SHIP, "`Deep Review: SHIP, round <n>, reviewed_head <full sha>`", "in the pull request description")
+
+
+def test_cadence_ship_exempts_only_delivered_maintenance() -> None:
+    assert owns(SHIP, "Bounded maintenance on work already delivered", "no feature directory or modular feature artifact",
+                "needs no Deep Review")
+    assert owns(SHIP, "While those artifacts exist", "[Deep Review gate](#deep-review-gate) applies to every change")
+
+
+def test_cadence_setting_declares_its_values() -> None:
+    assert owns(SETTINGS, "- deep review: on demand")
+    assert owns(SETTINGS, "| `deep review` |", RULE_LINK, "`wtk-ship`", "`every feature`", "`on demand` runs it only when invoked",
+                "Ask about any other value and read it as `every feature` until answered")
+    row = next(block for block in blocks(SETTINGS) if block.startswith("| `deep review` |"))
+    assert row.split("|")[3].strip().startswith("`every feature`"), "the default column leads with the default"
+
+
+def test_cadence_on_demand_setting_limits_the_rule() -> None:
+    assert owns(ROUNDS, "Under `deep review: on demand`", "[settings](project-settings.md)",
+                "Deep Review runs only when it is invoked")
+    assert owns(SHIP, "Under `deep review: on demand`", "this gate applies only to a review that ran")
+
+
+def test_cadence_setup_interview_names_the_setting() -> None:
+    assert owns("wtk-setup/references/interview.md", "| WTK settings |", "Deep Review cadence (`deep review`)")
+
+
+def test_readme_names_the_python_floor() -> None:
+    assert owns(REPO_README, "**Runtime requirements.**", "Python 3.9 or later")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("-k", dest="pattern")
