@@ -6,6 +6,10 @@ tags: [workflow-toolkit, lean, verification, lifecycle]
 status: stable
 generated: { by: claude/fable-5.2, at: 2026-11-28T03:30:00Z }
 sources:
+  - id: plan-stop
+    resource: ../../raw/2026-12-14-plan-stop-only-on-a-user-decision.md
+    title: Maintainer decision that plan approval stops only on a user decision
+    last_modified: 2026-12-14
   - id: maintainer-contract
     resource: ../../raw/2026-09-12-workflow-toolkit-contract.md
     title: Maintainer decisions for the Workflow Toolkit replacement
@@ -93,7 +97,7 @@ existed; current runtime and documentation do not preserve those paths.[^state-a
 | Planning shapes | Integrated Lean owns `request.md`, `plan.md`, `checks.md`, and `verification.md`; direct modular discovery/planning retains `.design/`, `.tasks/`, and `.checks/` | Each shape stays recognizable instead of passing through a local compatibility schema. Since upstream Lean 3.x removed `checks.md` and the verification report, the Lean shape is the 2.2 one plus 3.2's additions.[^toolkit-router][^state-ad-035][^adoptions] |
 | Build and proof | `Feature -> Slice -> Check`; builders run sequentially, hand off only between whole observable slices, and make coherent commits before one fresh independent Verifier covers the complete feature | Builder decomposition stays flexible while slice integrity, author/verifier independence, and complete-feature proof stay fixed.[^state-ad-036] |
 | Shared verification | Lean and modular verify procedures link one verify core for approval, evidence or zero, visual evidence, the swept re-read, leaving the running app's data unchanged, and scratch-worktree fault injection, which Lean scopes to `Risk:` checks and `unsure` rows; each keeps its route-specific steps | The two routes cannot drift on the obligations they share, and survivors outside risk do not grow the suite.[^verify-core][^generalization][^lean-2-2][^adoptions] |
-| Approval | `## Approval` is gated on presence: `validate_checks.py` refuses a missing receipt or an empty `Decision`, and the Verifier still judges who approved which revision. Answers to the agent's questions change the plan and are never the receipt | A compaction loses the chat that held the approval, so the receipt must survive on disk; markdown still cannot authenticate authority, so judgment of it stays with the independent Verifier. This reverses the 2026-11-06 convention-only decision.[^generalization][^lean-2-2] The gate does not show which text was approved: on 2026-11-27 two receipts covered a recommendation list while the plans came later.[^adoptions] |
+| Approval | `## Approval` is gated on presence: `validate_checks.py` refuses a missing receipt or an empty `Decision`, and the Verifier still judges who approved which revision. Answers to the agent's questions change the plan and are never the receipt. Since 2026-12-14 the agent writes `proceed - no open question` itself and builds without a stop when the plan review left nothing for the user and `Landing` has no door; the gate refuses that decision otherwise[^plan-stop] | A compaction loses the chat that held the approval, so the receipt must survive on disk; markdown still cannot authenticate authority, so judgment of it stays with the independent Verifier. This reverses the 2026-11-06 convention-only decision.[^generalization][^lean-2-2] The gate does not show which text was approved: on 2026-11-27 two receipts covered a recommendation list while the plans came later.[^adoptions] |
 | Public surfaces | Both planning routes load `wtk/references/dx.md` when a public surface changes; compatibility and language follow the project's declared policy | One contract serves Lean and modular planning.[^dx][^generalization] |
 | Profiles and capabilities | Lean profiles are `light`, `standard`, and `ui`, with `standard` as default; security, UI, QA, review, and delivery load when their owning trigger applies | Conditional dispatch is not permission to skip a mandatory check. Deep Review runs on every feature until `SHIP` ([Deep review cadence](/decisions/deep-review-cadence.md)).[^state-ad-036][^state-ad-042] |
 | Agent settings | The coordinator states each stage's agent without human approval. A routing table in the user's agent instructions owns the choice; without one the coordinator chooses agent, model and effort per task ([Fix verification](/decisions/fix-verification.md)). An agent the human names wins, and the feature snapshot records each stage with its resolved settings | WTK does not write agent files, copy the routing table or choose a model.[^state-ad-042][^role-models] Feature approval stays separate.[^maintainer-settings] |
@@ -140,6 +144,7 @@ still uses.[^adoptions][^state-ad-035]
 [^upstream-pin]: The Lean skill records its upstream source, revision, content hash, and license in `.skill-meta.json`.
 [^generalization]: Decisions 5, 7 and 8: approval judged by the Verifier, `dx.md` location, shared verify core.
 [^verify-core]: The shared obligations and the links from both verify procedures.
+[^plan-stop]: Decisions 1 to 4 and the accepted cost.
 [^lean-2-2]: Decisions 1 and 6 of the 2026-11-11 adoption: the presence-gated approval and risk-scoped faults.
 [^adoptions]: Decisions 1 and 2 of the 2026-11-27 adoptions, and the open approval point.
 [^dx]: Public surface contract and its project-owned compatibility and language policy.

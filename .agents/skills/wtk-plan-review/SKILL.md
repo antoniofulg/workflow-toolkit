@@ -11,7 +11,7 @@ metadata:
 Find an architecture mistake in `plan.md` while fixing it is still an edit to a paragraph. Every
 Lean feature plan runs this review after `validate_plan.py` exits 0 and before it is presented; a
 checks-only feature runs none. It never writes the plan's `## Approval` receipt and never approves;
-the human approval stays where `wtk-lean` puts it.
+approval stays where `wtk-lean` puts it.
 
 `<skill-dir>` is the directory containing this SKILL.md. Invocation:
 `wtk-plan-review [feature] [--reviewers r1,r2] [--round N]`; the round defaults to 1.
@@ -74,5 +74,5 @@ and the disposition table (the prompt's prior-round slot) and a new `round<N+1>`
 unchanged context is not resent. Preserve earlier round files. The new round updates the receipt's
 `- Round:`, `- Outcome:` and rows.
 
-The revised plan returns to the human approval in `wtk-lean`. A real constraint can stop
+The revised plan returns to the approval step in `wtk-lean`, which stops for the user only on a `question` or a `Landing` door. A real constraint can stop
 approval; a stylistic preference cannot.

@@ -231,7 +231,8 @@ Feature approval is separate from execution settings: record who approved which 
 in the native plan/task `## Approval`, in the receiving turn, as
 [construction constraints](.agents/skills/wtk/references/construction-constraints.md#native-feature-approval)
 describes. Lean's `validate_checks.py` refuses a feature with no `request.md`, whose receipt has no non-empty
-`Decision`, or whose `plan.md` has no `## Plan review` receipt; the
+`Decision`, or whose `plan.md` has no `## Plan review` receipt. A plan with no open question and no
+one-way door is built without a stop, with `Decision: proceed - no open question`; the
 Verifier confirms who approved which revision. Local edits/commits do not authorize remote delivery.
 
 Live recovery records decisions immediately, dispatch intent before send, and actual host identity

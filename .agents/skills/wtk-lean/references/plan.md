@@ -387,9 +387,10 @@ that names columns or types, a `Surface` row missing its outcomes, and check num
 into `Surface` before checks exist. It warns on a `Flow` hop naming a module marked neither as
 existing nor as a door. Judgment calls stay yours.
 
-Present the plan at the existing human review boundary. On receiving approval, write its
-[`## Approval` receipt](../../wtk/references/construction-constraints.md#native-feature-approval)
-in that turn; never prefill it while drafting. Answers to your questions are not the approval: they
+A plan with nothing for the user to decide is built without a stop, under the proceed rule of the
+[`## Approval` receipt](../../wtk/references/construction-constraints.md#native-feature-approval).
+Otherwise present the plan at the human review boundary and, on receiving approval, write the
+receipt in that turn; never prefill a user decision while drafting. Answers to your questions are not the approval: they
 change the plan, so write them in; the plan that holds them is presented again, and an answer is
 never recorded as the receipt's `Decision`.
 

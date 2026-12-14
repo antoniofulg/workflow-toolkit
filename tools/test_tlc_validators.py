@@ -213,6 +213,67 @@ class WorkflowValidatorTests(unittest.TestCase):
             self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
             self.assertIn("checks.md: no `## Approval` receipt with a non-empty `- Decision:` line", result.stdout)
 
+    PROCEED = "- Decision: proceed - no open question"
+
+    def _proceed_plan(self, root: Path, *, doors: bool = False, edit=lambda source: source) -> subprocess.CompletedProcess:
+        """The fixture plan with an agent-written `proceed` decision; its Landing doors removed unless `doors`."""
+        feature = scaffold(root)
+        plan = feature / "plan.md"
+        source = plan.read_text(encoding="utf-8")
+        line = next(ln for ln in source.splitlines() if ln.startswith("- Decision:"))
+        source = source.replace(line, self.PROCEED)
+        if not doors:
+            head, rest = source.split("## Landing\n", 1)
+            body, tail = rest.split("\n## ", 1)
+            kept = [ln for ln in body.splitlines() if not ln.startswith("|")]
+            source = head + "## Landing\n" + "\n".join(kept) + "\n## " + tail
+        plan.write_text(edit(source), encoding="utf-8")
+        return run_gate(root, "validate_checks")
+
+    def test_proceed_is_accepted_with_nothing_for_the_user(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            result = self._proceed_plan(Path(raw))
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertNotIn("proceed", result.stdout)
+
+    def test_proceed_is_refused_beside_a_landing_door(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            result = self._proceed_plan(Path(raw), doors=True)
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn("`Decision: proceed` is refused because `## Landing` holds a one-way door", result.stdout)
+            self.assertIn("record the user's actual decision", result.stdout)
+
+    def test_proceed_is_refused_beside_an_open_question(self) -> None:
+        cases = {
+            "outcome counts one": (lambda s: s.replace("0 for the user", "1 for the user"), "outcome does not read `0 for the user`"),
+            "outcome counts ten": (lambda s: s.replace("0 for the user", "10 for the user"), "outcome does not read `0 for the user`"),
+            "outcome missing": (lambda s: s.replace("- Outcome: 1 applied, 0 declined, 0 for the user\n", ""), "outcome does not read `0 for the user`"),
+            "question row": (lambda s: s.replace("| verifier | applied |", "| verifier | question |"), "a plan-review finding is a `question`"),
+        }
+        for title, (change, fragment) in cases.items():
+            with self.subTest(title), tempfile.TemporaryDirectory() as raw:
+                result = self._proceed_plan(Path(raw), edit=change)
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn(fragment, result.stdout)
+
+    def test_user_decision_is_accepted_beside_a_landing_door(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            scaffold(root)  # the fixture: a user's recorded decision and four Landing doors
+            result = run_gate(root, "validate_checks")
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_checks_only_proceed_needs_no_plan_review(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            feature = scaffold(root)
+            (feature / "plan.md").unlink()
+            checks = feature / "checks.md"
+            checks.write_text(checks.read_text(encoding="utf-8") + "\n## Approval\n\n" + self.PROCEED + "\n", encoding="utf-8")
+            result = run_gate(root, "validate_checks")
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertNotIn("proceed", result.stdout)
+
     def test_checks_accepts_recorded_approval(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
             root = Path(raw)

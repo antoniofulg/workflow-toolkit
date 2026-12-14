@@ -496,6 +496,16 @@ def test_selection_keeps_independence_on_every_host() -> None:
         assert "verifier-risk" not in (SKILLS / relative).read_text(encoding="utf-8"), relative
 
 
+def test_plan_stops_only_for_a_user_decision() -> None:
+    constraints = "wtk/references/construction-constraints.md"
+    assert owns(constraints, "Stop for the user only when the plan holds something that is theirs to decide",
+                "asked for the work and not only for a plan", "`0 for the user`", "no one-way door",
+                "`- Decision: proceed - no open question`", "build without waiting")
+    assert owns(constraints, "A `question`, a `Landing` row or a planning-only request still stops")
+    assert owns("wtk-lean/references/plan.md", "nothing for the user to decide is built without a stop", "proceed rule")
+    assert owns("../../README.md", "no open question and no one-way door", "built without a stop")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("-k", dest="pattern")
