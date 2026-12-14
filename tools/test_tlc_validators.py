@@ -524,6 +524,21 @@ class WorkflowValidatorTests(unittest.TestCase):
         output = self._stale_after(lambda root, feature: (root / "src.py").write_text("x = 1\n", encoding="utf-8"))
         self.assertIn("and src.py changed since", output)
 
+    def test_proofs_stale_after_code_moves_into_specs(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            scaffold(root)
+            (root / "src.py").write_text("".join(f"value_{n} = {n}\n" for n in range(40)), encoding="utf-8")
+            head = commit_all(root)
+            feature = root / ".specs/features/fixture"
+            self._stamp_head(feature, head)
+            self.assertEqual(run_gate(root, "validate_verification").returncode, 0)
+            subprocess.run(["git", "mv", "src.py", ".specs/src.py"], cwd=root, check=True)
+            commit_all(root)
+            result = run_gate(root, "validate_verification")
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn(f"proofs.md was written at {head}, and src.py changed since", result.stdout)
+
     def test_proofs_stale_after_a_plan_change(self) -> None:
         def change(root: Path, feature: Path) -> None:
             with (feature / "plan.md").open("a", encoding="utf-8") as plan:

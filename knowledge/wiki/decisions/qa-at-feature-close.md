@@ -67,7 +67,8 @@ independent full-feature Verifier.[^state-ad-036]
 ## Related
 
 [Deep review cadence](/decisions/deep-review-cadence.md): the same session moved deep review off the
-merge path with `cadence = "skip"`; since 2026-12-13 it runs on every feature until `SHIP`. The two decisions together are what makes delivery constant.
+merge path with `cadence = "skip"`; the two decisions together were what made delivery constant. Since 2026-12-13 that one is superseded:
+Deep Review runs on every feature until `SHIP`, and only the QA decision still holds.
 
 [^skip-review]: Origin trace, session count and the maintainer's statements in the raw observation.
 [^review-rounds]: Stage table after PR #98: Technical Verifier, deep-review, QA session.

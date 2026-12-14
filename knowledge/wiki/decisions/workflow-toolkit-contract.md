@@ -117,7 +117,7 @@ still uses.[^adoptions][^state-ad-035]
   WTK-owned configuration and packet generation.[^state-ad-041][^state-ad-042]
 - [Deep review cadence](/decisions/deep-review-cadence.md) remains a separate reversible cost choice:
   Route snapshots no longer record the constant cadence field; the cadence itself changed on
-  2026-12-13 ([Deep review cadence](/decisions/deep-review-cadence.md)).
+  2026-12-13.
 - [QA at feature close](/decisions/qa-at-feature-close.md) still prohibits per-slice QA. Workflow
   Toolkit changes technical proof to one full-feature independent Verifier; qualifying public
   changes still receive one feature-level QA cycle.

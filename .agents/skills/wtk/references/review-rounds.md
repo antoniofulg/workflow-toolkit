@@ -38,7 +38,7 @@ One pull request and one actor per stage remain unchanged.
 
 A feature is work carrying Lean artifacts (`plan.md` or a checks-only `checks.md`) or modular `.tasks`/`.checks` artifacts, whatever kind of file it changes. When its independent Verifier passes, run one `wtk-deep-review` discovery round over `<feature base>..HEAD` before final QA and delivery. While the verdict is `FIX_BEFORE_SHIP`, fix under hard rule 2 and run one incremental remediation check over `reviewed_head..HEAD`; repeat until the verdict is `SHIP`. On `REWORK`, stop remediation and return the structural rationale to the user. [Escalation](#escalation) still halts a stalled loop. [`wtk-ship`](../../wtk-ship/SKILL.md) requires that `SHIP` verdict on the delivered head.
 
-Work run without those artifacts starts no Deep Review: bounded maintenance, documentation-only and instruction-only changes, and filed-issue fixes. A Minor-only batch starts none either. Under `deep review: on demand` in the project's [settings](project-settings.md), Deep Review runs only when it is invoked.
+Work run without those artifacts starts no Deep Review: bounded maintenance, documentation-only and instruction-only changes, and filed-issue fixes. A Minor-only batch starts none either; at delivery the `wtk-ship` gate reviews whatever changed after the reviewed head. Under `deep review: on demand` in the project's [settings](project-settings.md), Deep Review runs only when it is invoked.
 
 **Stages do not loop back into each other.** A wtk-deep-review finding never sends work back to
 Technical Verifier. A clean remediation check or the stall bound ends the loop; neither revokes the

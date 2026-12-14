@@ -212,7 +212,8 @@ def _proofs_stale(fdir, recorded):
     if not _stale(fdir, recorded):
         return None
     ancestor = _git(fdir, "merge-base", "--is-ancestor", recorded, "HEAD")
-    diff = _git(fdir, "diff", "--name-only", recorded, "HEAD")
+    # --no-renames: a file moved into .specs/ still lists the path it left.
+    diff = _git(fdir, "diff", "--name-only", "--no-renames", recorded, "HEAD")
     if not ancestor or ancestor.returncode != 0 or not diff or diff.returncode != 0:
         return "which is not an ancestor of HEAD"
     top = _git(fdir, "rev-parse", "--show-prefix")
