@@ -1,8 +1,8 @@
 # deep-review-until-ship proofs
 
-**HEAD**: 2204d85a
+**HEAD**: ddf07b37
 **Shell**: /bin/bash -o pipefail
-**Result**: 57 pass, 0 fail
+**Result**: 56 pass, 1 fail
 
 | Proof | Result | Line |
 | --- | --- | --- |
@@ -15,7 +15,7 @@
 | C7: python3 tools/test_phase_skills.py -k test_cadence_verify_references_link_the_rule | pass | exit 0 |
 | C8: python3 tools/test_phase_skills.py -k test_cadence_homes_link_the_rule | pass | exit 0 |
 | C8: bun test tools/shared/tests/qa-skills.test.ts -t "uses the canonical hierarchy and approved workflow | pass | exit 0 |
-| C8: run dist / ✔ execution selection and current WTK catalog are consistent | pass | ✔ execution selection and current WTK catalog are consistent (14.53475ms) |
+| C8: run dist / ✔ execution selection and current WTK catalog are consistent | pass | ✔ execution selection and current WTK catalog are consistent (15.57425ms) |
 | C9: python3 tools/test_phase_skills.py -k test_cadence_old_wording_is_absent | pass | exit 0 |
 | C10: python3 tools/test_phase_skills.py -k test_cadence_rule_replaces_the_old_sentences | pass | exit 0 |
 | C11: python3 tools/test_phase_skills.py -k test_cadence_ship_requires_ship_on_the_delivered_head | pass | exit 0 |
@@ -39,7 +39,7 @@
 | C22: grep -q 'rodar o deep review até ter o status de ship' knowledge/raw/2026-12-13-deep-review-until-sh | pass | exit 0 |
 | C22: grep -q '2026-12-13-deep-review-until-ship.md' knowledge/wiki/decisions/deep-review-cadence.md && gr | pass | exit 0 |
 | C22: ! grep -n -i -E 'on[- ]demand' knowledge/wiki/index.md knowledge/wiki/decisions/index.md knowledge/w | pass | exit 0 |
-| C22: bun run knowledge | pass | exit 0 |
+| C22: bun run knowledge | fail | exit 1 |
 | C23: ! git diff main -- package.json '.agents/skills/*/SKILL.md' / grep -E '^[+-].*version' | pass | exit 0 |
 | C24: bun run test:all | pass | exit 0 |
 | C25: run lean / test_proof_failing_before_a_pipe_fails ok | pass | test_proof_failing_before_a_pipe_fails (__main__.WorkflowValidatorTests) ... ok |
@@ -123,18 +123,18 @@ bun test v1.4.0 (34cbb9a40)
  41 filtered out
  0 fail
  28 expect() calls
-Ran 1 test across 1 file. [36.00ms]
+Ran 1 test across 1 file. [10.00ms]
 ```
 
 `Run dist` - exit 0
 
 ```
-✔ full WTK set has sixteen skills and no WTK config payload (49.375333ms)
-✔ execution selection and current WTK catalog are consistent (14.53475ms)
-✔ Skills CLI discovers every WTK skill when the source lock has no self entries (150.862833ms)
-✔ skill installation leaves project harness files untouched (19.036833ms)
-✔ distribution has no npm install command or adoption manifest (0.294917ms)
-✔ WTK routes resolve references without optional companions (8.547625ms)
+✔ full WTK set has sixteen skills and no WTK config payload (53.134625ms)
+✔ execution selection and current WTK catalog are consistent (15.57425ms)
+✔ Skills CLI discovers every WTK skill when the source lock has no self entries (154.266917ms)
+✔ skill installation leaves project harness files untouched (18.918875ms)
+✔ distribution has no npm install command or adoption manifest (0.3ms)
+✔ WTK routes resolve references without optional companions (9.575708ms)
 ℹ tests 6
 ℹ suites 0
 ℹ pass 6
@@ -142,7 +142,7 @@ Ran 1 test across 1 file. [36.00ms]
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 280.027166
+ℹ duration_ms 288.673209
 ```
 
 `python3 tools/test_phase_skills.py -k test_cadence_old_wording_is_absent` - exit 0
@@ -196,7 +196,7 @@ bun test v1.4.0 (34cbb9a40)
  41 filtered out
  0 fail
  22 expect() calls
-Ran 1 test across 1 file. [11.00ms]
+Ran 1 test across 1 file. [7.00ms]
 ```
 
 `python3 tools/test_phase_skills.py -k test_cadence_on_demand_setting_limits_the_rule` - exit 0
@@ -226,7 +226,7 @@ test_unknown_sweeps_are_rejected (__main__.DeepReviewContractTests) ... ok
 test_validate_only_rejects_source_drift_before_accepting_valid_output (__main__.DeepReviewContractTests) ... ok
 
 ----------------------------------------------------------------------
-Ran 55 tests in 20.919s
+Ran 55 tests in 23.040s
 
 OK
 ```
@@ -261,15 +261,23 @@ OK
 (no output)
 ```
 
-`bun run knowledge` - exit 0
+`bun run knowledge` - exit 1
 
 ```
 $ bun .agents/skills/wtk-knowledge-check/scripts/cli.ts
 
+knowledge: drift — the source moved on after the concept recorded it; re-read it and bump last_modified.
+  This compares author dates, which a rebase preserves; an uncommitted edit does not show here,
+  so a green run is not final. A source and the concept citing it are exempt while their last
+  change is the same commit; set last_modified to the day you commit rather than leaning on that.
+  knowledge/wiki/decisions/deep-review-cadence.md: source "../../../.agents/skills/wtk/references/review-rounds.md" changed on 2026-12-14, concept records 2026-12-13
+  knowledge/wiki/decisions/fix-verification.md: source "../../../.agents/skills/wtk/references/review-rounds.md" changed on 2026-12-14, concept records 2026-12-13
+
 knowledge: gap — durable knowledge in .specs/ that no concept has harvested yet
   .specs/features/deep-review-until-ship/verification.md: feature "deep-review-until-ship" is verified but no concept cites its verification
 
-knowledge: 0 error(s), 1 warning(s)
+knowledge: 2 error(s), 1 warning(s)
+error: script "knowledge" exited with code 1
 ```
 
 `! git diff main -- package.json '.agents/skills/*/SKILL.md' / grep -E '^[+-].*version'` - exit 0
@@ -288,12 +296,12 @@ ResourceWarning: Enable tracemalloc to get the object allocation traceback
 ResourceWarning: Enable tracemalloc to get the object allocation traceback
 .............
 ----------------------------------------------------------------------
-Ran 80 tests in 12.416s
+Ran 81 tests in 16.893s
 
 OK
 .....
 ----------------------------------------------------------------------
-Ran 5 tests in 0.593s
+Ran 5 tests in 0.382s
 
 OK
 ```
@@ -313,7 +321,7 @@ test_visual_provenance_and_results_reach_completion_cli (__main__.WorkflowValida
 test_windows_bash_is_git_for_windows (__main__.WorkflowValidatorTests) ... ok
 
 ----------------------------------------------------------------------
-Ran 80 tests in 14.315s
+Ran 81 tests in 17.308s
 
 OK
 ```
