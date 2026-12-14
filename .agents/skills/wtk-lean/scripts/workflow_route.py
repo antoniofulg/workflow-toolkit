@@ -55,7 +55,7 @@ def _snapshot_path(root: Path, feature: str) -> Path:
 def _git_head(root: Path) -> str:
     try:
         return subprocess.check_output(
-            ["git", "rev-parse", "HEAD"], cwd=root, text=True, stderr=subprocess.PIPE
+            ["git", "rev-parse", "HEAD"], cwd=root, encoding="utf-8", errors="replace", stderr=subprocess.PIPE
         ).strip()
     except (OSError, subprocess.CalledProcessError) as exc:
         raise _error(f"cannot resolve git head in {root}") from exc

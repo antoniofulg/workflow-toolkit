@@ -69,6 +69,8 @@ DISPOSITION_RE = re.compile(r"^(killed|equivalent|arid|accepted)\b\s*(?:[-–—
 ROUND_RE = re.compile(r"^\**\s*Round\s*\**\s*:\s*\**\s*(\d+)", re.IGNORECASE)
 JUDGED_HEAD_RE = re.compile(r"^\**\s*HEAD\s*\**\s*:\s*\**\s*`?([0-9a-f]{4,40})", re.IGNORECASE)
 MAX_ROUNDS = 2
+VERIFIED_SHA_RE = re.compile(r"^verified_sha[ \t]*:[ \t]*`?(.*?)`?[ \t]*$", re.MULTILINE)
+FULL_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 UNMET_RE = re.compile(r"\b(no|not met|unmet|fail|failed|gap)\b", re.IGNORECASE)
 
 
@@ -175,24 +177,66 @@ def _judgments(name, tables, check_ids):
     return errors, unsure
 
 
-def _git_head(fdir):
-    """Short HEAD of the project holding `.specs/features/<name>`; None when git cannot say."""
+def _git(fdir, *args):
+    """A git call in the project holding `.specs/features/<name>`, decoded as UTF-8; None when it cannot run."""
     features = os.path.dirname(os.path.abspath(fdir))
     specs = os.path.dirname(features)
     if os.path.basename(features) != "features" or os.path.basename(specs) != ".specs":
         return None
     try:
-        proc = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=os.path.dirname(specs),
-                              capture_output=True, text=True)
+        return subprocess.run(["git", "-c", "core.quotePath=false", *args], cwd=os.path.dirname(specs),
+                              capture_output=True, encoding="utf-8", errors="replace")
     except OSError:
         return None
-    return proc.stdout.strip() if proc.returncode == 0 else None
+
+
+def _git_head(fdir):
+    """Short HEAD of the project holding `.specs/features/<name>`; None when git cannot say."""
+    proc = _git(fdir, "rev-parse", "--short", "HEAD")
+    return proc.stdout.strip() if proc and proc.returncode == 0 else None
 
 
 def _stale(fdir, recorded):
     """True when git can name HEAD and the recorded sha is not it."""
     head = _git_head(fdir)
     return bool(head) and not (head.startswith(recorded) or recorded.startswith(head))
+
+
+def _proofs_stale(fdir, recorded):
+    """Why proofs written at `recorded` no longer hold at HEAD, or None. Commits after them that touch
+    only .specs/ (the report, a closed finding) change no code the proofs ran on, so they owe no rerun.
+    The feature's plan.md and checks.md do: they hold the criteria and the commands the proofs ran."""
+    if not _stale(fdir, recorded):
+        return None
+    ancestor = _git(fdir, "merge-base", "--is-ancestor", recorded, "HEAD")
+    diff = _git(fdir, "diff", "--name-only", recorded, "HEAD")
+    if not ancestor or ancestor.returncode != 0 or not diff or diff.returncode != 0:
+        return "which is not an ancestor of HEAD"
+    top = _git(fdir, "rev-parse", "--show-prefix")
+    prefix = top.stdout.strip() if top and top.returncode == 0 else ""
+    # A path outside the project gets a `../` so it never reads as `.specs/`.
+    changed = [path[len(prefix):] if path.startswith(prefix) else "../" + path
+               for path in diff.stdout.splitlines() if path.strip()]
+    feature = f".specs/features/{os.path.basename(os.path.abspath(fdir))}"
+    owed = {f"{feature}/plan.md", f"{feature}/checks.md"}
+    rerun = [path for path in changed if not path.startswith(".specs/") or path in owed]
+    return f"and {', '.join(rerun[:3])} changed since" if rerun else None
+
+
+def _verified_sha_errors(fdir, name, text):
+    """verified_sha is the commit the Verifier began on: a full sha that is HEAD or one of its ancestors."""
+    match = VERIFIED_SHA_RE.search(text)
+    if not match or not match[1]:
+        return [f"{name}: verification.md has no `verified_sha: <full sha>` line - the Verifier writes "
+                f"`git rev-parse HEAD` from when it began"]
+    sha = match[1]
+    if not FULL_SHA_RE.match(sha):
+        return [f"{name}: verified_sha '{sha[:44]}' is not a full 40-character sha - write `git rev-parse HEAD`"]
+    if _git_head(fdir):
+        ancestor = _git(fdir, "merge-base", "--is-ancestor", sha, "HEAD")
+        if not ancestor or ancestor.returncode != 0:
+            return [f"{name}: verified_sha {sha[:12]} is neither HEAD nor an ancestor of it - the report judged another history"]
+    return []
 
 
 def _screens_errors(fdir, name):
@@ -254,8 +298,10 @@ def _proofs_errors(fdir, name, checks_lines):
     recorded = re.search(r"\*\*HEAD\*\*\s*:\s*`?([0-9a-f]{4,40})", "\n".join(lines))
     if not recorded:
         errors.append(f"{name}: proofs.md names no `**HEAD**` - run check_proofs.py {name} again")
-    elif _stale(fdir, recorded[1]):
-        errors.append(f"{name}: proofs.md was written at {recorded[1]} and HEAD is {_git_head(fdir)} - run check_proofs.py {name} again")
+    else:
+        why = _proofs_stale(fdir, recorded[1])
+        if why:
+            errors.append(f"{name}: proofs.md was written at {recorded[1]}, {why}, and HEAD is {_git_head(fdir)} - run check_proofs.py {name} again")
     rows, per_check = 0, {}
     for header, table in find_tables(lines):
         result = column(header, "result")
@@ -340,6 +386,7 @@ def _check_feature(fdir, name):
             f"since a self-check reproduces the author's own blind spot"
         )
 
+    errors += _verified_sha_errors(fdir, name, text)
     errors += _proofs_errors(fdir, name, _checks_context(fdir)[2])
 
     if verdict != "pass":

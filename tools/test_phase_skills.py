@@ -235,9 +235,9 @@ def test_verifier_leaves_app_data_alone() -> None:
 
 def test_lean_provenance_pins_upstream() -> None:
     meta = json.loads((SKILLS / "wtk-lean/.skill-meta.json").read_text(encoding="utf-8"))
-    assert meta["sourceCommit"] == "586a794efa688358e456b942b1849b76672115ae"
+    assert meta["sourceCommit"] == "32147a035b53393046d572b31bcf9dc2a7e5b5c9"
     # the registry hash of the upstream skill directory at that commit
-    assert meta["contentHash"] == "788382a643dcb946c6062764e7a5af73995aaf2724357b1c478fa494b1723262"
+    assert meta["contentHash"] == "af3fac3f1741d891dcd0f68f490d9610ff683024ce879a49598c983ba0b17b07"
     notice = (SKILLS / "wtk-lean/NOTICE.md").read_text(encoding="utf-8")
     for adapted in ("proof runner", "build preflight", "compaction gates", "screens judge"):
         assert adapted in notice, adapted
@@ -245,6 +245,11 @@ def test_lean_provenance_pins_upstream() -> None:
     for adapted in ("request record", "commit trailer and untracked check", "capture rule", "tracer-bullet slice order"):
         assert owns("wtk-lean/NOTICE.md", "3.2.0", adapted), adapted
     assert owns("wtk-lean/NOTICE.md", "keeps the checks, proofs and Verifier report", "3.x removed")
+    assert owns("wtk-lean/NOTICE.md", "upstream 3.4.0", "`32147a0`", "`verified_sha` line")
+    for adapted in ("bash with `pipefail`", "skipped-line guard", "UTF-8 decoding", "commits touching only `.specs/`"):
+        assert owns("wtk-lean/NOTICE.md", "`tlc-spec-driven` 5.1.0", adapted), adapted
+    for refused in ("plan-break line", "removal of `request.md`", "3.4.0 `review.md` format", "`tlc-spec-driven` 5.0.0 slice format"):
+        assert owns("wtk-lean/NOTICE.md", "Refused from those releases", refused), refused
 
 
 def test_discover_format_stays_interface_neutral() -> None:

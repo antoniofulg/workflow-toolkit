@@ -128,8 +128,9 @@ the pictures yourself: a `diverges` row fails the feature, and `validate_verific
 ## 2. Read `proofs.md`
 
 `check_proofs.py` already ran every proof once at a clean `HEAD` and wrote `proofs.md`; do not rerun
-them. Confirm its `**HEAD**` is the commit you are verifying and every row reads `pass` (the gate
-refuses otherwise), and read the `Line` column: it is the output line that showed each test ran.
+them. Confirm its `**HEAD**` is the commit you are verifying, or an ancestor followed only by
+changes under `.specs/` other than this feature's `plan.md` and `checks.md`, and every row reads
+`pass` (the gate refuses otherwise), and read the `Line` column: it is the output line that showed each test ran.
 A `no test ran` row is the builder's to fix. Rerun a proof yourself only to examine a doubt about
 its result, and say so in the report.
 
@@ -205,9 +206,12 @@ spacing → assess against the binding visual contract (material drift is Major)
 
 ## 6. Report
 
-Write `.specs/features/<feature>/verification.md`. Lead with the verdict.
+Write `.specs/features/<feature>/verification.md`. Start with `verified_sha`, the output of
+`git rev-parse HEAD` when you began, then lead with the verdict.
 
 ```markdown
+verified_sha: <full sha>
+
 # <Feature> verification
 
 **Verdict**: PASS

@@ -57,7 +57,9 @@ surviving fault is recorded `accepted - <reason>` instead of becoming another te
 `check_proofs.py` runs each group once and passes the proof when every word after `|` appears, in
 that order, on one line of the group's output with ANSI codes stripped. Copy the line from a real
 run and keep the pass marker (`✓`, `PASSED`, `ok`, `= .`): a renamed test, or a filter that selects
-nothing, then reads `no test ran` instead of passing on a green exit code. Where the default
+nothing, then reads `no test ran` instead of passing on a green exit code. So does a test whose only
+matching line reports it skipped, pending or expected to fail. Proofs run in bash with `pipefail`:
+a command that fails before a pipe fails the proof. Where the default
 reporter prints only a summary, put the verbose flag in the `Run` line. A test that cannot share a
 run is a lone ``Proof: `<command>` ``, judged by its exit code; a runner that exits 0 when its filter
 selects nothing gets a `Run` line even for a single test. Groups and lone proofs run one at a time,
