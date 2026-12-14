@@ -112,11 +112,12 @@ owns inheritance, one fresh non-author criteria review before dependent feature 
 independent source/applicability discovery during final verification under every profile.
 Additional specialists require a concrete coverage gap; bounded maintenance keeps its direct route, and a code fix follows fix verification.
 
-Before delegated work, WTK picks each stage's role from your routing table and states it, without
-asking; model and effort come from that role's agent file. A role you name overrides the choice.
-[Agent selection](.agents/skills/wtk/references/agent-selection.md) owns overrides,
-inherited settings and missing-role handling. Skills supply responsibilities; WTK never edits role
-files. Fresh checking sessions and handoffs use the current checkout.
+Before delegated work, WTK states each stage's agent without asking. A routing table in your agent
+instructions owns the choice; without one, the coordinating agent chooses agent, model and effort
+per task. An agent you name overrides the choice. WTK requires no role, only that a verifier or
+reviewer is a fresh session that did not write the work.
+[Agent selection](.agents/skills/wtk/references/agent-selection.md) owns the rule. Skills supply
+responsibilities; WTK never edits role files. Fresh checking sessions and handoffs use the current checkout.
 
 Feature workflow state follows the [artifact lifecycle](.agents/skills/wtk/references/artifacts.md)
 and remains project-owned. The Lean builder runs sequentially, and every feature runs Deep Review until `SHIP`

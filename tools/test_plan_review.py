@@ -130,7 +130,8 @@ def test_validator_argument_errors_exit_2() -> None:
 def test_skill_dispatches_default_reviewer() -> None:
     assert owns(
         SKILL, "With no reviewer named in the request", "dispatch without asking",
-        "one reviewer in the verification role of the routing table", "risk-area role",
+        "one fresh non-author reviewer chosen under [agent selection]",
+        "the routing table's verification role when the project has one", "risk-area role",
         "risk area of [fix verification]",
     )
 
@@ -145,8 +146,8 @@ def test_skill_dispatches_named_reviewers() -> None:
 
 def test_skill_reports_undispatchable_default() -> None:
     assert owns(
-        SKILL, "no verification role in the routing table", "fresh non-author session",
-        "`incomplete review`", "naming the missing role", "`--reviewers", "write no receipt",
+        SKILL, "With no host mechanism for a fresh non-author session",
+        "`incomplete review`", "naming that gap", "`--reviewers", "write no receipt",
         "stop before the plan is presented",
     )
 

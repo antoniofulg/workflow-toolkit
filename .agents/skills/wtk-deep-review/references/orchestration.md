@@ -61,9 +61,8 @@ The jobs contract makes engines interchangeable. Use the project-selected mechan
 
 **Skill-directed dispatch.** Follow [agent selection](../../wtk/references/agent-selection.md)
 before reviewer work. Dispatch the materialized prompts in the current checkout to the
-selected `deep_review` role: `verifier` for ordinary cohorts, `verifier-risk` for risk cohorts. The
-skill supplies review responsibilities; the role's agent file supplies model and effort. A missing
-role or a provider block stops the affected dispatch.
+agents selected for the `deep_review` stage. The skill supplies review responsibilities. A provider
+block stops the affected dispatch.
 Keep manifest concurrency and worker-slot retries; after a provider block, active attempts finish
 and pending slots are not refilled.
 

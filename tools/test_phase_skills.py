@@ -466,6 +466,36 @@ def test_readme_names_the_python_floor() -> None:
     assert owns(REPO_README, "**Runtime requirements.**", "Python 3.9 or later")
 
 
+SELECTION = "wtk/references/agent-selection.md"
+
+
+def test_selection_follows_a_routing_table_without_requiring_one() -> None:
+    assert owns(SELECTION, "A routing table in the user's or project's agent instructions owns the choice",
+                "do not override them per task")
+    assert owns(SELECTION, "WTK keeps no copy of the table or of model names", "requires no role")
+
+
+def test_selection_falls_back_to_a_per_task_choice() -> None:
+    assert owns(SELECTION, "With no routing table, or when the host lacks the role it names, choose per task",
+                "at the session's own model and effort by default", "higher for ambiguous or hard-to-reverse",
+                "lower for mechanical or read-only work", "When unsure, choose the higher setting")
+    assert owns(SELECTION, "Record a role you could not use as a limitation")
+    assert owns(SELECTION, "Do not ask the human to choose or approve an agent, model or effort",
+                "do not wait for an answer about them", "State the selection and dispatch")
+    text = " ".join((SKILLS / SELECTION).read_text(encoding="utf-8").split())
+    assert "Never substitute" not in text and "name the missing role" not in text
+
+
+def test_selection_keeps_independence_on_every_host() -> None:
+    assert owns(SELECTION, "One requirement holds on every host", "a fresh session that did not write what it judges",
+                "at the builder's model and effort or higher")
+    assert owns(SELECTION, "Stop a dispatch only when the host has no way to run a fresh non-author session")
+    assert owns("wtk-deep-review/SKILL.md", "`deep_review` stage", "fresh sessions that did not write the change")
+    for relative in ("wtk-deep-review/SKILL.md", "wtk-deep-review/references/orchestration.md",
+                     "wtk-deep-review/references/subagent-runtimes.md", "wtk-plan-review/SKILL.md", "../../README.md"):
+        assert "verifier-risk" not in (SKILLS / relative).read_text(encoding="utf-8"), relative
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("-k", dest="pattern")

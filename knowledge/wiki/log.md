@@ -1,5 +1,9 @@
 # Update log
 
+## 2026-12-14
+
+* **Ingestion**: Added the maintainer's decision to make agent roles advisory to `raw/` and updated [Fix verification](/decisions/fix-verification.md) and [Workflow Toolkit contract](/decisions/workflow-toolkit-contract.md): a routing table still owns the choice, the coordinator chooses per task without one and never asks, and a missing role no longer stops a dispatch.
+
 ## 2026-12-13
 
 * **Ingestion**: Added the maintainer's decision to run Deep Review on every feature until `SHIP` to `raw/` and amended [Deep review cadence](/decisions/deep-review-cadence.md): the 2026-09-10 evening decision is marked superseded, its rationale is kept as the case for the `deep review: on demand` opt-out, and the missing cost measurement is recorded as open.

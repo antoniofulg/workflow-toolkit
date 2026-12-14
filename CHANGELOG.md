@@ -23,6 +23,13 @@ All notable changes to this project are documented here.
   as the first line of `verification.md`: an in-flight report adds the line. Git and proof output
   decode as UTF-8.
 
+- Agent roles are advisory. A routing table in the user's or project's agent instructions still owns
+  the choice; without one, or when the host lacks the role it names, the coordinating agent chooses
+  agent, model and effort per task, errs upward when unsure and never asks. A missing role no longer
+  stops a dispatch. The fixed requirement is a fresh non-author session for verification, review and
+  plan review, at the builder's model and effort or higher. WTK no longer names `verifier` or
+  `verifier-risk`.
+
 ### Fixed
 
 - The `wtk-deep-review` scripts start under Python 3.9, the macOS system Python; the README names
