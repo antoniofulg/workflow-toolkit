@@ -494,6 +494,11 @@ def test_selection_keeps_independence_on_every_host() -> None:
     for relative in ("wtk-deep-review/SKILL.md", "wtk-deep-review/references/orchestration.md",
                      "wtk-deep-review/references/subagent-runtimes.md", "wtk-plan-review/SKILL.md", "../../README.md"):
         assert "verifier-risk" not in (SKILLS / relative).read_text(encoding="utf-8"), relative
+    named = [path.relative_to(SKILLS).as_posix() for path in sorted(SKILLS.rglob("*.md"))
+             if "verifier-risk" in path.read_text(encoding="utf-8")]
+    assert named == [], named
+    assert owns("wtk/references/validation.md", "[Agent selection](agent-selection.md) chooses the Verifier",
+                "higher setting for a risk-area fix")
 
 
 def test_plan_stops_only_for_a_user_decision() -> None:

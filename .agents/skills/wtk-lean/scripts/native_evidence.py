@@ -76,7 +76,10 @@ def section_field(path, section, field_re):
     return value
 
 
-PROCEED_RE = re.compile(r"^\W*proceed\b", re.IGNORECASE)
+# The agent's own decision is this literal; any other text is read as the user's decision.
+PROCEED_RE = re.compile(r"^\W*proceed\s*-\s*no\s+open\s+question\W*$", re.IGNORECASE)
+FOR_THE_USER_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s+for the user", re.IGNORECASE)
+QUESTION_RE = re.compile(r"^\W*(?:open\s+)?question\b", re.IGNORECASE)
 PLAN_REVIEW_OUTCOME_RE = re.compile(r"^\s*[-*]\s*\**Outcome\**\s*:\s*(.*)$", re.IGNORECASE)
 
 
@@ -117,9 +120,11 @@ def proceed_errors(plan_path):
     review = section_lines(plan_path, "plan review")
     outcome = section_field(plan_path, "plan review", PLAN_REVIEW_OUTCOME_RE)
     reasons = []
-    if not re.search(r"(?<!\d)0 for the user", outcome):
+    counts = FOR_THE_USER_RE.findall(outcome)
+    if not counts or any(count != "0" for count in counts):
         reasons.append("the `## Plan review` outcome does not read `0 for the user`")
-    if any(len(row) >= 3 and row[2].lower().startswith("question") for row in table_rows(review)):
+    # The finding's own title sits in the first column and may hold the word.
+    if any(QUESTION_RE.match(cell) for row in table_rows(review) for cell in row[1:]):
         reasons.append("a plan-review finding is a `question`")
     if table_rows(section_lines(plan_path, "landing")):
         reasons.append("`## Landing` holds a one-way door")
@@ -149,8 +154,8 @@ def plan_review_errors(checks_path):
 def approval_errors(checks_path):
     """The native approval receipt is gated on presence: `## Approval` with a usable `- Decision:`.
 
-    A decision starting with `proceed` is the agent's own and is refused when the plan holds
-    something the user must decide (see proceed_errors).
+    The literal `proceed - no open question` is the agent's own decision and is refused when the
+    plan holds something the user must decide (see proceed_errors). Any other text is the user's.
 
     It lives in plan.md, or beside `## Intent` in checks.md when there is no plan. The chat that
     held the approval does not survive a compaction, so a resumed builder finds it here or stops.

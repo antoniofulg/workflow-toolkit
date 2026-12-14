@@ -248,7 +248,11 @@ class WorkflowValidatorTests(unittest.TestCase):
             "outcome counts one": (lambda s: s.replace("0 for the user", "1 for the user"), "outcome does not read `0 for the user`"),
             "outcome counts ten": (lambda s: s.replace("0 for the user", "10 for the user"), "outcome does not read `0 for the user`"),
             "outcome missing": (lambda s: s.replace("- Outcome: 1 applied, 0 declined, 0 for the user\n", ""), "outcome does not read `0 for the user`"),
+            "outcome counts one decimal": (lambda s: s.replace("0 for the user", "1.0 for the user"), "outcome does not read `0 for the user`"),
+            "outcome contradicts itself": (lambda s: s.replace("0 for the user", "1 for the user, was 0 for the user"), "outcome does not read `0 for the user`"),
             "question row": (lambda s: s.replace("| verifier | applied |", "| verifier | question |"), "a plan-review finding is a `question`"),
+            "open question row": (lambda s: s.replace("| verifier | applied |", "| verifier | open question |"), "a plan-review finding is a `question`"),
+            "question in the last column": (lambda s: s.replace("| verifier | applied | Surface, Landing door 4 |", "| verifier | - | question |"), "a plan-review finding is a `question`"),
         }
         for title, (change, fragment) in cases.items():
             with self.subTest(title), tempfile.TemporaryDirectory() as raw:
@@ -262,6 +266,27 @@ class WorkflowValidatorTests(unittest.TestCase):
             scaffold(root)  # the fixture: a user's recorded decision and four Landing doors
             result = run_gate(root, "validate_checks")
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        for words in ("proceed, approved by user in comment 7", "User said proceed", "Proceed with both slices"):
+            with self.subTest(words), tempfile.TemporaryDirectory() as raw:
+                original = self.PROCEED
+                try:
+                    self.PROCEED = f"- Decision: {words}"
+                    result = self._proceed_plan(Path(raw), doors=True)
+                finally:
+                    self.PROCEED = original
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_proceed_literal_is_matched_however_it_is_dressed(self) -> None:
+        for words in ("Proceed - no open question", "**proceed - no open question**", "proceed -  no open question."):
+            with self.subTest(words), tempfile.TemporaryDirectory() as raw:
+                original = self.PROCEED
+                try:
+                    self.PROCEED = f"- Decision: {words}"
+                    result = self._proceed_plan(Path(raw), doors=True)
+                finally:
+                    self.PROCEED = original
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn("`## Landing` holds a one-way door", result.stdout)
 
     def test_checks_only_proceed_needs_no_plan_review(self) -> None:
         with tempfile.TemporaryDirectory() as raw:

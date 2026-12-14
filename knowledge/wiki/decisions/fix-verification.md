@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: Fix verification
-description: Refactors, fix batches and risk-area changes get a fresh diff-scoped Verifier while a small covered local fix relies on hosted CI, and the Verifier's role, not a per-task choice, sets its model.
+description: Refactors, fix batches and risk-area changes get a fresh diff-scoped Verifier while a small covered local fix relies on hosted CI, and the coordinator chooses the Verifier's model per task unless a project routing table names it.
 tags: [verification, independence, remediation, execution-settings]
 status: stable
 generated: { by: claude/opus-5.5, at: 2026-11-07T18:00:00Z }

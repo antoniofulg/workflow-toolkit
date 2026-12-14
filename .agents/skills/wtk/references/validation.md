@@ -84,8 +84,7 @@ preserved behavior, and the checks, not the builder's conclusions. It reruns the
 confirms they fail without the fix where practical, and reads the code connected to the diff. Its
 scope matches the diff, so it needs no spec, `verification.md`, full-feature pass, deep review or
 QA. A batch gets one Verifier over its whole range; a fix on top of verified work gets one over the
-subsequent diff. Under [agent selection](agent-selection.md), a risk-area fix goes to `verifier-risk`; any other to
-`verifier`.
+subsequent diff. [Agent selection](agent-selection.md) chooses the Verifier, with the higher setting for a risk-area fix.
 
 After a timeout, the reported line is where the clock ran out, not the cause; find the slow step
 from the trace or step timings before proposing a fix. Test a parser of CI or tool output against an
