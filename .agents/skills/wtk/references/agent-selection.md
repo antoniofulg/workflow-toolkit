@@ -6,20 +6,26 @@
 
 First resolve the task and its proof obligations through `wtk`. Bounded maintenance may stay in the
 current session. Before delegating, assess complexity, risk, affected surfaces, required
-verification profile and the host's available agent roles. Bounded discovery in the current
+verification profile and the agents the host offers. Bounded discovery in the current
 session may establish these inputs.
 
-Dispatch by role. Pick each stage's role from the routing table in the user's or project's agent
-instructions (for example `implementer`, `implementer-risk`, `verifier`, `verifier-risk`); risk areas
-are those of [fix verification](validation.md#fix-verification). Model and effort come from that
-role's host agent file. Never choose, override or upgrade them per task. WTK keeps no copy of the
-routing table or model names.
+A routing table in the user's or project's agent instructions owns the choice: use the role it names
+for the stage, with the model and effort of that role's agent file, and do not override them per
+task. WTK keeps no copy of the table or of model names, and requires no role.
+
+With no routing table, or when the host lacks the role it names, choose per task: an agent the host
+offers, at the session's own model and effort by default, higher for ambiguous or hard-to-reverse
+work and for the risk areas of [fix verification](validation.md#fix-verification), lower for
+mechanical or read-only work. When unsure, choose the higher setting. Record a role you could not use as a limitation.
+
+One requirement holds on every host: whoever verifies, reviews or reviews a plan is a fresh session
+that did not write what it judges, at the builder's model and effort or higher.
 
 State one consolidated table at dispatch:
 
 | Stage | Role | Provider | Model | Effort | Task rationale | Host limitations |
 | --- | --- | --- | --- | --- | --- | --- |
-| Each needed stage | Role from the routing table | Host | Resolved from the role's agent file or `inherited` | Resolved from the role's agent file or `inherited` | One sentence tied to this task | Named limits, or none |
+| Each needed stage | Role from the routing table, or the agent chosen | Host | Resolved, or `inherited` | Resolved, or `inherited` | One sentence tied to this task | Named limits, or none |
 
 Selection never reduces the approved profile, checks, QA scope or independence. Omit inapplicable stages, or mark them not run;
 do not create an agent or load every skill merely to fill the table.
@@ -37,17 +43,17 @@ do not create an agent or load every skill merely to fill the table.
 | `remediation` | Authorized fixes under the active workflow and review policy |
 | `delivery` | `wtk-ship` within the user's delivery authority |
 
-Record the model and effort each role resolved to, read from its agent file or the host's badge.
+Record the model and effort each stage resolved to, read from the agent file or the host's badge.
 When the host exposes neither, record `inherited` and name the unknown field.
 
 ## Dispatch without asking
 
-Do not ask the human to approve roles. State the selection and dispatch. A role the human names
+Do not ask the human to choose or approve an agent, model or effort, and do not wait for an answer about them. State the selection and dispatch. An agent the human names
 wins. `plan_review` runs for every Lean feature plan with the default reviewer of `wtk-plan-review`;
 named reviewers replace it.
 
-Reuse a selection for unchanged retries, resume and handoff. If a host lacks the selected role,
-stop that dispatch and name the missing role. Never substitute another role, model or effort.
+Reuse a selection for unchanged retries, resume and handoff. Stop a dispatch only when the host has
+no way to run a fresh non-author session for a stage that needs one; name that gap.
 
 ## Freeze a feature selection
 
@@ -72,7 +78,7 @@ For a feature needing a snapshot, write a local selection JSON:
 }
 ```
 
-Replace the example values with the actual role and the settings it resolved to.
+Replace the example values with the role or agent used and the settings it resolved to.
 `checkout` is the resolved current checkout path. Include only selected stage keys from the table.
 Each stage requires nonempty role, provider, model, effort and rationale plus a list of nonempty named
 limitations; `scope` is an optional nonempty string. The provider names the actual project-selected
@@ -97,7 +103,7 @@ there is no migration or native-file routing mode. Existing native files stay un
 
 Before each dispatch, revalidate feature/checkout scope and current support for its selected row.
 Pass the selected stage's skill, approved artifacts, bounded responsibility and current checkout to
-the selected role. If the host lacks the role, apply the missing-role rule above.
+the selected agent.
 
 A fresh session supplies independent context in the current checkout. Keep that checkout for
 handoffs and checking; a separate checkout needs a concrete approved exception. Controlled

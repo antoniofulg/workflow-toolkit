@@ -1,5 +1,11 @@
 # Update log
 
+## 2026-12-14
+
+* **Ingestion**: Added the maintainer's decision to make agent roles advisory to `raw/` and updated [Fix verification](/decisions/fix-verification.md) and [Workflow Toolkit contract](/decisions/workflow-toolkit-contract.md): a routing table still owns the choice, the coordinator chooses per task without one and never asks, and a missing role no longer stops a dispatch.
+* **Ingestion**: Added the maintainer's decision that plan approval stops only on a user decision to `raw/` and updated the Approval row of [Workflow Toolkit contract](/decisions/workflow-toolkit-contract.md): the presence gate stays, and an agent-written `proceed` is refused beside an open question or a `Landing` door.
+* **Lint**: Re-read the changed README and Deep Review orchestration sources and bumped `last_modified` in [Artifact ownership](/design/artifact-ownership.md) and [Upstream adoption](/decisions/upstream-adoption.md); their claims still hold.
+
 ## 2026-12-13
 
 * **Ingestion**: Added the maintainer's decision to run Deep Review on every feature until `SHIP` to `raw/` and amended [Deep review cadence](/decisions/deep-review-cadence.md): the 2026-09-10 evening decision is marked superseded, its rationale is kept as the case for the `deep review: on demand` opt-out, and the missing cost measurement is recorded as open.

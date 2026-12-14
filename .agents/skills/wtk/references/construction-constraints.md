@@ -30,10 +30,16 @@ beside `## Intent` in `checks.md`; create no synthetic plan. Use these literal f
 - Scope: <authorized work and limits>
 ```
 
-Fill the fields only from observed evidence and cite the actual source whenever available. No
-validator judges the receipt beyond its presence: Lean's `validate_checks.py` refuses a feature with
-no `request.md`, whose receipt lacks a non-empty `Decision`, or whose `plan.md` lacks a
-`## Plan review` receipt, and the Verifier judges who approved which revision. If the
+Stop for the user only when the plan holds something that is theirs to decide. When the request
+asked for the work and not only for a plan, the plan review left `0 for the user`, and `## Landing`
+has no one-way door, write `- Decision: proceed - no open question` with the plan review as
+`Source`, and build without waiting. A `question`, a `Landing` row or a planning-only request still
+stops at the presented plan.
+
+Fill the fields only from observed evidence and cite the actual source whenever available. Lean's
+`validate_checks.py` refuses a feature with no `request.md`, whose receipt lacks a non-empty
+`Decision`, whose `plan.md` lacks a `## Plan review` receipt, or whose `proceed` decision sits
+beside an open question or a `Landing` door; the Verifier judges who approved which revision. If the
 current request already authorizes bounded checks-only or decided modular work, record that
 request: do not add a redundant approval pause.
 Otherwise use the existing review boundary, not an extra mandatory stop.
