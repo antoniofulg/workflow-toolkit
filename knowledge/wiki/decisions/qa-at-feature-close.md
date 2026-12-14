@@ -13,7 +13,7 @@ sources:
   - id: review-rounds
     resource: ../../../.agents/skills/wtk/references/review-rounds.md
     title: Review Rounds — stage table
-    last_modified: 2026-11-06
+    last_modified: 2026-12-13
   - id: qa-execution
     resource: ../../../.agents/skills/wtk-qa-execute/references/qa-execution.md
     title: QA Execution — when QA runs
@@ -67,7 +67,7 @@ independent full-feature Verifier.[^state-ad-036]
 ## Related
 
 [Deep review cadence](/decisions/deep-review-cadence.md): the same session moved deep review off the
-merge path with `cadence = "skip"`; it now runs on demand. The two decisions together are what makes delivery constant.
+merge path with `cadence = "skip"`; since 2026-12-13 it runs on every feature until `SHIP`. The two decisions together are what makes delivery constant.
 
 [^skip-review]: Origin trace, session count and the maintainer's statements in the raw observation.
 [^review-rounds]: Stage table after PR #98: Technical Verifier, deep-review, QA session.

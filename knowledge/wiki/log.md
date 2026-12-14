@@ -1,5 +1,11 @@
 # Update log
 
+## 2026-12-13
+
+* **Ingestion**: Added the maintainer's decision to run Deep Review on every feature until `SHIP` to `raw/` and amended [Deep review cadence](/decisions/deep-review-cadence.md): the 2026-09-10 evening decision is marked superseded, its rationale is kept as the case for the `deep review: on demand` opt-out, and the missing cost measurement is recorded as open.
+* **Ingestion**: Added the maintainer-approved Lean 3.4 and spec-driven 5.1 adoption to `raw/` and updated [Upstream adoption](/decisions/upstream-adoption.md): the new pin, four proof-gate changes, `verified_sha` as the Verifier's commit, the refused items, and the observation that upstream defines no agent roles.
+* **Lint**: Updated the cadence lines of [QA at feature close](/decisions/qa-at-feature-close.md) and [Workflow Toolkit contract](/decisions/workflow-toolkit-contract.md) and both index descriptions. Re-read the changed README, Lean pin, review-rounds, validation and agent-selection sources and bumped `last_modified` in [Artifact ownership](/design/artifact-ownership.md) and [Fix verification](/decisions/fix-verification.md); the latter no longer says Deep Review is not a default stage.
+
 ## 2026-11-28
 
 * **Ingestion**: Added the maintainer-approved Lean 3.2, Discover 0.10 and Deep Review adoptions to `raw/` and added [Upstream adoption](/decisions/upstream-adoption.md): Lean keeps the checks and proofs upstream 3.x removed, Discover copies the upstream validator unchanged, and Deep Review ports single pieces.

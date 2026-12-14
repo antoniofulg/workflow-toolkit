@@ -6,6 +6,10 @@ tags: [upstream, lean, discover, deep-review, drift]
 status: stable
 generated: { by: claude/fable-5.2, at: 2026-11-28T03:30:00Z }
 sources:
+  - id: lean-3-4
+    resource: ../../raw/2026-12-13-tlc-lean-3-4-adoption.md
+    title: Maintainer-approved TLC spec-lean 3.4 and spec-driven 5.1 adoption
+    last_modified: 2026-12-14
   - id: adoptions
     resource: ../../raw/2026-11-27-upstream-adoptions-lean-discover-deep-review.md
     title: Maintainer-approved Lean 3.2, Discover 0.10 and Deep Review adoptions
@@ -21,11 +25,11 @@ sources:
   - id: lean-pin
     resource: ../../../.agents/skills/wtk-lean/.skill-meta.json
     title: Lean skill upstream source metadata
-    last_modified: 2026-11-28
+    last_modified: 2026-12-13
   - id: lean-notice
     resource: ../../../.agents/skills/wtk-lean/NOTICE.md
     title: Lean attribution and what was adapted from each upstream release
-    last_modified: 2026-11-28
+    last_modified: 2026-12-13
   - id: discover-pin
     resource: ../../../.agents/skills/wtk-discover/.skill-meta.json
     title: Discover skill upstream source metadata
@@ -51,7 +55,7 @@ maintainer kept what upstream 3.x removed.[^adoptions] Each upstream now has its
 
 | Local skill | Upstream | Mode | What detects drift |
 | --- | --- | --- | --- |
-| `wtk-lean` | `tlc-spec-lean` 3.2.0 | Additions only; upstream's removals are refused | The pin and the notice, which names what came from each release.[^lean-pin][^lean-notice] No test compares the local text with upstream |
+| `wtk-lean` | `tlc-spec-lean` 3.4.0 | Additions only; upstream's removals are refused | The pin and the notice, which names what came from each release.[^lean-pin][^lean-notice] No test compares the local text with upstream |
 | `wtk-discover` | `tlc-discover` 0.10.0 | The validator is an unmodified copy; the skill text and document format follow it | A test fails when the validator's SHA-256 differs from the pinned upstream one.[^validator-test][^discover-pin] |
 | `wtk-deep-review` | `deep-review` in `pedronauck/skills` | Single pieces, chosen by cost against a diverged fork | Nothing: no pin is recorded, so each comparison is a manual diff.[^adoptions] |
 
@@ -73,6 +77,24 @@ build and review text no longer maps onto the local phases one to one. The maint
 validated this choice beyond the approval; a measured comparison would be the evidence that reopens
 it.[^adoptions]
 
+## The 3.4.0 adoption
+
+On 2026-12-13 the Lean pin moved to upstream 3.4.0, under the same additions-only mode.[^lean-3-4][^lean-pin]
+Four gate changes came from `tlc-spec-driven` 5.1.0, the sibling skill that still has the proof scripts:
+
+1. Proofs run in bash with `pipefail`, and a machine without bash refuses a proof that holds a pipe.
+2. A line reporting a test as skipped, pending or expected to fail proves nothing.
+3. Git and proof output decode as UTF-8.
+4. Proofs hold across later commits that touch only `.specs/`, except the feature's `plan.md` and `checks.md`.
+
+From 3.4.0 itself came `verified_sha`: the Verifier report opens with the full commit the Verifier
+began on, and the gate refuses a report without it or with a commit off the ancestry of `HEAD`.[^lean-3-4]
+
+Refused: upstream's conditional plan-break line, the removal of `request.md`, the 3.4.0 `review.md`
+format and the `tlc-spec-driven` 5.0.0 slice format.[^lean-3-4][^lean-notice] The first is refused
+because `wtk-plan-review` already reviews every plan; the others would remove what the 2026-11-27
+decision kept.
+
 ## Why Discover copies and Deep Review picks
 
 The two modes follow from one fact each. The Discover validator accepts only upstream's section set,
@@ -91,14 +113,19 @@ measurement.[^adoptions][^orchestration] The saving of the adopted piece is itse
 - **Coordinator choices.** The `request.md` presence gate and the default trailer rejection were not
   on the approved list; upstream has neither as a validator rule.[^adoptions]
 
-[Deep review cadence](/decisions/deep-review-cadence.md) is unaffected: the adopted piece changes
-what a reviewer does inside a run, not when a run happens.
+- **Agent roles.** Neither upstream skill defines agent roles: Lean asks only for a fresh sub-agent
+  that is not the author, and `tlc-spec-driven` gives an advisory model tier that no gate depends
+  on. WTK's named roles are its own addition, not reviewed in this adoption.[^lean-3-4]
 
+The upstream adoptions do not set [Deep review cadence](/decisions/deep-review-cadence.md): they
+change what a reviewer or a gate does inside a run, not when a run happens.
+
+[^lean-3-4]: Upstream commit and hash, adopted items 1 to 6, the refused list and the roles observation.
 [^adoptions]: Upstream state compared, decisions 1 to 6 and the open approval point.
 [^lean-2-2]: The 2.2 adoption that took upstream's proof runner and gates.
 [^state-ad-035]: Upstream Lean artifact names and formats are the local contract, to minimize drift.
 [^lean-pin]: Source, commit and content hash of the Lean upstream.
-[^lean-notice]: What was adapted from 2.2.0 and from 3.2.0, and what WTK keeps.
+[^lean-notice]: What was adapted from 2.2.0, 3.2.0, 3.4.0 and `tlc-spec-driven` 5.1.0, what was refused, and what WTK keeps.
 [^discover-pin]: Source, commit and content hash of the Discover upstream.
 [^validator-test]: `test_validator_is_upstream_byte_for_byte`.
 [^orchestration]: Each materialized prompt carries the gate scoped to its job; the stage gate stays the coordinator's.

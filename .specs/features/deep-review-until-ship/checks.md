@@ -1,7 +1,7 @@
 # Deep Review until SHIP - checks
 
 Profile: standard
-Risk: C16, C17, C23, C25, C27, C28, C29 - each is a guard or a staleness rule that a weak test would let pass silently
+Risk: C19, C20, C25, C27, C29, C30, C31 - each is a guard or a staleness rule that a weak test would let pass silently
 Build: none - the repository has no build, type-check or lint script; `bun run test:all` is its gate
 Run review: `python3 tools/test_deep_review_contract.py -v`
 Run lean: `python3 tools/test_tlc_validators.py -v`

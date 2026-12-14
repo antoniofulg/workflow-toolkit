@@ -21,15 +21,15 @@ sources:
   - id: validation
     resource: ../../../.agents/skills/wtk/references/validation.md
     title: Gates — Fix verification
-    last_modified: 2026-11-28
+    last_modified: 2026-12-13
   - id: review-rounds
     resource: ../../../.agents/skills/wtk/references/review-rounds.md
     title: Review Rounds — filed issues and Minor batches
-    last_modified: 2026-11-06
+    last_modified: 2026-12-13
   - id: agent-selection
     resource: ../../../.agents/skills/wtk/references/agent-selection.md
     title: Agent selection — dispatch without asking
-    last_modified: 2026-11-28
+    last_modified: 2026-12-13
 ---
 
 # Fix verification
@@ -74,7 +74,7 @@ the human picks.[^agent-selection]
 This does not touch feature approval: `## Approval` receipts still record the user's decision on
 feature shape. [Workflow Toolkit contract](/decisions/workflow-toolkit-contract.md) records the
 current settings boundary, and [Deep review cadence](/decisions/deep-review-cadence.md) stays separate
-because a Verifier here checks one diff and does not make Deep Review a default stage.
+because a Verifier here checks one diff, while Deep Review is a feature stage with its own cadence.
 
 [^proportional-evidence]: Reported Verifier cost and yield, and the proportional rule the maintainer approved.
 [^maintainer-decisions]: The original every-fix rule, its reach, and the removal of model approval.
