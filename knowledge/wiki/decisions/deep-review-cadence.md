@@ -21,7 +21,7 @@ sources:
   - id: review-rounds
     resource: ../../../.agents/skills/wtk/references/review-rounds.md
     title: Review Rounds — stages, remediation check, finding shape
-    last_modified: 2026-12-13
+    last_modified: 2026-12-14
   - id: taxonomy
     resource: ../../../.agents/skills/wtk-deep-review/references/taxonomy.md
     title: Review Taxonomy — severity and volume

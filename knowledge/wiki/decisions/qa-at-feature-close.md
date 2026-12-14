@@ -13,7 +13,7 @@ sources:
   - id: review-rounds
     resource: ../../../.agents/skills/wtk/references/review-rounds.md
     title: Review Rounds — stage table
-    last_modified: 2026-12-13
+    last_modified: 2026-12-14
   - id: qa-execution
     resource: ../../../.agents/skills/wtk-qa-execute/references/qa-execution.md
     title: QA Execution — when QA runs
