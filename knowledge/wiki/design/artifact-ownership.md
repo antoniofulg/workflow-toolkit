@@ -22,7 +22,7 @@ sources:
   - id: plan
     resource: ../../../.agents/skills/wtk-lean/references/plan.md
     title: Lean planning — active decisions and unresolved choices
-    last_modified: 2026-11-28
+    last_modified: 2026-12-14
   - id: lifecycle
     resource: ../../../.agents/skills/wtk/references/artifacts.md
     title: Artifact lifecycle — promotion before feature cleanup

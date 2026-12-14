@@ -129,4 +129,4 @@ silently test another's application.
 
 Conventional Commits: `<type>(<scope>): <description>`, types `feat|fix|refactor|perf|docs|test|build|ci`.
 One commit per task. One commit per review-remediation batch. If a pre-commit hook fails, fix the
-issue and make a new commit — never `--amend`.
+issue and make a new commit — never `--amend`: the failed commit does not exist, so amending rewrites the one before it.

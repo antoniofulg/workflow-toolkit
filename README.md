@@ -125,6 +125,11 @@ and remains project-owned. The Lean builder runs sequentially, and every feature
 available interface when none is selected. Remediation uses the fixed default `stall_attempts = 3`. When a route
 snapshot is needed, `.specs/features/<feature>/workflow.json` stores each stage's role and resolved model/effort,
 rationale and host limitations scoped to the feature and checkout.
+
+Hosts differ in what they load. Some read instruction files only from the workspace root and its
+parents and turn a large rule file into a pointer (Antigravity documents 24,000 bytes per file), so
+a nested `AGENTS.md` is not always-on context there. Keep rules that must always apply in the root
+file and treat nested instruction files as on-demand references.
 Unchanged retries and resume reuse those choices.
 
 ## Recommended companion skills and tools
