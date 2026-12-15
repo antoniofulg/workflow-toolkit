@@ -26,6 +26,7 @@ Add a concept when a source earns one.
 
 # Concepts
 
+* [Workflow optimization priorities](decisions/workflow-optimization-priorities.md) - Judge Toolkit changes by correct, independent completion before comparing time and token use.
 * [Workflow Toolkit contract](decisions/workflow-toolkit-contract.md) - Workflow Toolkit replaces the task pipeline with upstream-shaped Lean and modular routes, sequential whole-slice builds, one full-feature Verifier over a shared verify core, and transient feature artifacts.
 * [Fix verification](decisions/fix-verification.md) - Refactors, fix batches and risk-area changes get a fresh diff-scoped Verifier while a small covered local fix relies on hosted CI, and the coordinator chooses the Verifier's model per task unless a project routing table names it.
 * [Deep review cadence](decisions/deep-review-cadence.md) - Deep Review runs on every feature until its verdict is `SHIP`, and `wtk-ship` requires that verdict on the delivered head; a project can opt out with the `deep review` setting.

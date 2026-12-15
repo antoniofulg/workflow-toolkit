@@ -1,5 +1,10 @@
 # Update log
 
+## 2026-12-15
+
+* **Ingestion**: Recorded [Workflow optimization priorities](/decisions/workflow-optimization-priorities.md) and the limits of the 6.7.0 and 7.0.0 comparison.
+* **Lint**: Rechecked the 7.0.0 sources for [Artifact ownership](/design/artifact-ownership.md), [Workflow Toolkit contract](/decisions/workflow-toolkit-contract.md) and [Fix verification](/decisions/fix-verification.md). Clarified that promotion alone does not authorize cleanup.
+
 ## 2026-12-14
 
 * **Ingestion**: Added the maintainer's decision to make agent roles advisory to `raw/` and updated [Fix verification](/decisions/fix-verification.md) and [Workflow Toolkit contract](/decisions/workflow-toolkit-contract.md): a routing table still owns the choice, the coordinator chooses per task without one and never asks, and a missing role no longer stops a dispatch.

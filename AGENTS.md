@@ -23,6 +23,12 @@ Read [context budget](.agents/skills/wtk/references/context-budget.md) before ed
   push, one PR and merge after readiness checks, unless told to stop at the PR. Never infer deploy,
   release, production mutations, force-push, direct push to `main` or unrelated remote authority.
 
+## Optimization priorities
+
+Optimize WTK for correct, reliable completion of the user's requirements with minimal unnecessary
+intervention. Prefer extra reasoning or verification when it improves outcomes. Compare representative
+tasks at equal proof coverage before optimizing time or tokens. Shorter instructions alone prove nothing.
+
 ## Source-pack constraints
 
 - Write project artifacts in English. Remove obsolete paths; migrate all consumers, schemas,
