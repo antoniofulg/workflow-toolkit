@@ -20,8 +20,12 @@ either dead or unproven, and both are findings.
 
 Apply [project requirements](../../wtk/references/project-requirements.md) before deriving checks,
 including for checks-only features. Carry source-backed landings and gap dispositions from the
-plan, reconcile omissions, and obtain its fresh criteria review before dependent feature build,
-handing the reviewer `request.md`, not a paraphrase.
+plan and reconcile omissions. Check the plan reviewer's `# Evidence` and dispositions against the
+[criteria review](../../wtk/references/project-requirements.md#review-criteria-before-dependent-feature-build).
+Reuse complete, unchanged coverage; a receipt alone is not evidence. Have the reviewer recheck
+affected criteria after changes. For checks-only work or absent coverage, obtain a fresh criteria review
+before dependent build, handing the reviewer `request.md`, not a paraphrase. This is not another
+architecture round.
 With no plan, keep `## Intent` and the
 [`## Approval` receipt](../../wtk/references/construction-constraints.md#native-feature-approval)
 in this file.
@@ -277,7 +281,8 @@ everything about the requirements and the solution's shape: [plan.md](plan.md).
 python3 <skill-dir>/scripts/validate_checks.py <feature>
 ```
 
-Add `--execute` before the first change of the build (see [build.md](build.md)). It fails a checks-only feature without `## Intent`, a check with no `Proof:`, a `run` proof with
+When going straight to Build, add `--execute` to this invocation instead of running both forms
+(see [build.md](build.md)). It fails a checks-only feature without `## Intent`, a check with no `Proof:`, a `run` proof with
 no `Run` line or pass line, a missing `Build:` line, a missing `Risk:` line under `standard` or `ui`, duplicate ids,
 incomplete coverage, missing swept dimensions or profile. It warns on a proof without a test
 selector, vague claims and a plan Surface interface absent from checks. It refuses a missing `request.md`, a missing

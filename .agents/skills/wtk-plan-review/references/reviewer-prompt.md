@@ -16,6 +16,13 @@ READ:
 - Prior findings and disposition, for a later round only: {prior_round_files}
 - The project instructions for the surfaces the plan touches; ignore the rest
 
+Criteria assignment: {criteria_assignment}
+If assigned, read the original `request.md` beside the plan and apply the supplied procedure
+to the proposed change. Discover applicable sources independently of `## Sources`. Report omitted
+requirements and unjustified exclusions as findings with their source and affected criterion.
+In `# Evidence`, identify the reviewed scope, sources, unresolved gaps and limitations, even
+when no finding remains. Use the same findings file.
+
 WRITE: exactly one file, `{findings_path}`. Edit nothing else: not the plan, checks, sources, code,
 tests, configs or docs; create no sibling, temporary or backup file. If you cannot write that file,
 stop and say so; do not print the findings instead. Your final reply is one sentence:

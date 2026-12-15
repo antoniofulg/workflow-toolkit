@@ -58,7 +58,7 @@ After compaction or on resume, the current agent:
 1. Reloads applicable instructions and the active contract/checks, cited decisions and handoff.
 2. Reconciles branch, HEAD, working diff and check status with recorded evidence. Git establishes
    code state, not human approval. Mark stale or unsupported claims instead of inventing history.
-3. Preserves the active feature's frozen route using the project-owned
+3. If the feature has a frozen route, preserves it using the project-owned
    `../../wtk-lean/scripts/workflow_route.py` resume path and revalidates the selected choices through
    [agent selection](agent-selection.md).
    Reconcile pending/live/returned dispatches against host status/reports as above before choosing

@@ -11,11 +11,12 @@ for the model to obey, you are rebuilding the thing this skill removed.
 Apply [project requirements](../../wtk/references/project-requirements.md#build-and-recover): read
 inherited applicable guidance, confirm the criteria-review disposition, and preserve blocking gaps
 before dependent edits. This applies under every profile, including checks-only features.
-Run `validate_checks.py <feature> --execute` before the first change: it runs the `Build:` line once,
-and a red baseline stops the build for the user. The same run refuses a feature with no `request.md`,
-whose `plan.md` has no `## Plan review` receipt, or whose
-[approval receipt](../../wtk/references/construction-constraints.md#native-feature-approval)
-has no `Decision`, so a resumed builder with none stops and asks.
+Require a green `validate_checks.py <feature> --execute` before the first change. This is the
+same baseline gate named in Checks, not a second run. A red baseline stops the build for the user.
+The gate refuses missing `request.md`, a plan without a `## Plan review` receipt or missing
+[approval](../../wtk/references/construction-constraints.md#native-feature-approval).
+Stop dependent edits and return these gaps to the coordinator. Recover existing records first;
+never infer approval or ask the user to repeat a documented decision.
 Record new user decisions in their receiving turn via
 [live recovery](../../wtk/references/context-handoff.md); a batch checkpoint is too late.
 

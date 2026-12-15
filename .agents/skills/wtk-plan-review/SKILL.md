@@ -1,6 +1,6 @@
 ---
 name: wtk-plan-review
-description: Run the required non-author review of every Lean feature plan before its approval - dispatch the default reviewer, apply the valid findings, record the receipt in plan.md. Use when a wtk-lean plan passes validate_plan.py or when asked to peer review the plan; not implementation review, checks-only work, or plan approval.
+description: Run the required non-author review of every Lean feature plan after validate_plan.py passes. Not approval, checks-only work or implementation review.
 license: CC-BY-4.0
 metadata:
   version: '6.7.0'
@@ -36,12 +36,15 @@ ambiguous. With no resolvable `plan.md`, report `no plan found` and dispatch not
    writes only `.wtk-plan-review/<feature>/round<N>-<reviewer>.md`. The brief states that the
    prompt replaces the role's own report format and, for a role with no file-write tool, names the
    write mechanism it uses instead, such as its shell.
+   Give one reviewer the [criteria review](../wtk/references/project-requirements.md#review-criteria-before-dependent-feature-build)
+   alongside the architecture review. Fill `{criteria_assignment}` with the resolved procedure
+   path and proposed delta for that reviewer, `none` for the others.
 2. When every reviewer has returned, run
    `python3 <skill-dir>/scripts/validate_findings.py --round <N> <file>` on each file. Re-dispatch a
    reviewer whose file is missing or invalid once; still missing or invalid, report
    `incomplete review` with its defects and write no receipt.
 3. With every file valid, apply each blocker and nit you judge valid to `plan.md` without asking the
-   user which to apply, then rerun `validate_plan.py` from `wtk-lean`.
+   user which to apply, then rerun `validate_plan.py` from `wtk-lean` if the plan changed.
 4. A finding that would change a `Landing` row, scope, or another user-owned product decision
    leaves `plan.md` unchanged for that finding; record it as `question` for the user.
 5. Report `reviewed`.

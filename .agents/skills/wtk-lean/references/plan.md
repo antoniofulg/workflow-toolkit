@@ -387,13 +387,6 @@ that names columns or types, a `Surface` row missing its outcomes, and check num
 into `Surface` before checks exist. It warns on a `Flow` hop naming a module marked neither as
 existing nor as a door. Judgment calls stay yours.
 
-A plan with nothing for the user to decide is built without a stop, under the proceed rule of the
-[`## Approval` receipt](../../wtk/references/construction-constraints.md#native-feature-approval).
-Otherwise present the plan at the human review boundary and, on receiving approval, write the
-receipt in that turn; never prefill a user decision while drafting. Answers to your questions are not the approval: they
-change the plan, so write them in; the plan that holds them is presented again, and an answer is
-never recorded as the receipt's `Decision`.
-
 ## Template: `.specs/features/<feature>/plan.md`
 
 `````markdown
@@ -556,13 +549,17 @@ across several routes.
 
 ## Then confirm, and only then write checks
 
-**This is the one place worth stopping for a human by default.** Once `validate_plan.py` exits 0,
-run [`wtk-plan-review`](../../wtk-plan-review/SKILL.md) before the plan is presented; present it only
-when the review reports `reviewed`. A checks-only feature runs no plan review.
+Once `validate_plan.py` exits 0, run [`wtk-plan-review`](../../wtk-plan-review/SKILL.md)
+before the plan is presented. Require `reviewed`. A checks-only feature runs no plan review.
 
-Present the plan with the review's disposition table and each `question` finding, and stop. Point at `Flow`, at `Impact`, and at any `Landing` door that still has a
-live alternative - those are the three a reviewer would want named, not buried. Where `Relations`
-changes data that already exists or `Surface` changes something already consumed, say that too.
+A plan with nothing for the user to decide is built without a stop only under the proceed rule of the
+[`## Approval` receipt](../../wtk/references/construction-constraints.md#native-feature-approval).
+Record that receipt and continue to Checks. Never bypass a planning-only request or explicit approval gate.
+
+Otherwise stop for the user. Present the plan with the review's disposition table and each `question` finding.
+Highlight `Flow`, `Impact`, `Landing` alternatives and changes to existing data or consumed interfaces.
+Answers to questions are not the approval: the revised plan is presented again; an answer is
+never recorded as the receipt's `Decision`. Record actual approval in the receiving turn.
 
 When `validate_checks.py` refuses a plan that already holds `## Approval` for its missing review,
 run `wtk-plan-review`, present the revised plan with its disposition table, and replace
