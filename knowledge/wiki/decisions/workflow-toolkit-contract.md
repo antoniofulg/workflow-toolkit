@@ -37,11 +37,11 @@ sources:
   - id: toolkit-router
     resource: ../../../.agents/skills/wtk/SKILL.md
     title: Workflow Toolkit route contract
-    last_modified: 2026-11-28
+    last_modified: 2026-12-15
   - id: artifact-lifecycle
     resource: ../../../.agents/skills/wtk/references/artifacts.md
     title: Artifact Lifecycle
-    last_modified: 2026-11-28
+    last_modified: 2026-12-15
   - id: maintainer-settings
     resource: ../../raw/2026-11-04-fix-verification-and-execution-settings.md
     title: Maintainer decision removing model approval

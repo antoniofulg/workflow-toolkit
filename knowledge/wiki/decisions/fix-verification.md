@@ -33,7 +33,7 @@ sources:
   - id: agent-selection
     resource: ../../../.agents/skills/wtk/references/agent-selection.md
     title: Agent selection — dispatch without asking
-    last_modified: 2026-12-14
+    last_modified: 2026-12-15
 ---
 
 # Fix verification
