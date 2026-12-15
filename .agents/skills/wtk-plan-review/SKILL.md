@@ -3,7 +3,7 @@ name: wtk-plan-review
 description: Run the required non-author review of every Lean feature plan after validate_plan.py passes. Not approval, checks-only work or implementation review.
 license: CC-BY-4.0
 metadata:
-  version: '6.7.0'
+  version: '7.0.0'
 ---
 
 # Plan review
