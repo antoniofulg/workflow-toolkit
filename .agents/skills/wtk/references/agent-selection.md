@@ -21,14 +21,17 @@ mechanical or read-only work. When unsure, choose the higher setting. Record a r
 One requirement holds on every host: whoever verifies, reviews or reviews a plan is a fresh session
 that did not write what it judges, at the builder's model and effort or higher.
 
-State one consolidated table at dispatch:
+Use the host's available settings and resource limits. The checking floor takes precedence over
+read-only savings. Do not infer model rank from a name or claim an unexposed setting. Prefer the
+same inherited configuration for independent checks when settings cannot be compared.
 
-| Stage | Role | Provider | Model | Effort | Task rationale | Host limitations |
-| --- | --- | --- | --- | --- | --- | --- |
-| Each needed stage | Role from the routing table, or the agent chosen | Host | Resolved, or `inherited` | Resolved, or `inherited` | One sentence tied to this task | Named limits, or none |
+State the selected stages once: role or agent, provider, model, effort, rationale and limitations.
+Reuse these fields in the [dispatch record](context-handoff.md#record-dispatch-and-reconcile-ownership)
+or snapshot; do not create a separate report. On retry report only changes, but still reconcile
+ownership and record each actual dispatch.
 
-Selection never reduces the approved profile, checks, QA scope or independence. Omit inapplicable stages, or mark them not run;
-do not create an agent or load every skill merely to fill the table.
+Selection never reduces the approved profile, checks, QA scope or independence. The stage keys
+below are not a checklist: select only applicable work.
 
 | Stage key | Responsibility supplied by the selected skill |
 | --- | --- |
@@ -52,12 +55,16 @@ Do not ask the human to choose or approve an agent, model or effort, and do not 
 wins. `plan_review` runs for every Lean feature plan with the default reviewer of `wtk-plan-review`;
 named reviewers replace it.
 
-Reuse a selection for unchanged retries, resume and handoff. Stop a dispatch only when the host has
+Reuse a selection for unchanged retries, resume and handoff. A missing advisory preset is not a
+missing capability. For automatic selection, apply the fallback above. Stop a dispatch only when the host has
 no way to run a fresh non-author session for a stage that needs one; name that gap.
+An explicitly required reviewer is not an advisory preset. Keep the review incomplete if unavailable;
+follow the [named reviewer rules](../../wtk-plan-review/SKILL.md#staff) for plan review.
 
 ## Freeze a feature selection
 
-For a feature needing a snapshot, write a local selection JSON:
+Only for a feature needing a persisted selection, write a local selection JSON. Use the actual
+host values, not the example's labels:
 
 ```json
 {
@@ -68,10 +75,10 @@ For a feature needing a snapshot, write a local selection JSON:
     "implementation": {
       "role": "implementer",
       "provider": "host-provider",
-      "model": "model-from-role-file",
-      "effort": "effort-from-role-file",
+      "model": "inherited",
+      "effort": "inherited",
       "rationale": "This task needs one sequential coding worker.",
-      "limitations": [],
+      "limitations": ["model: host inherits the session model", "effort: host inherits session effort"],
       "scope": "The approved feature checks"
     }
   }

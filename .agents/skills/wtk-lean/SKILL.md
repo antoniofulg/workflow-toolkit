@@ -4,14 +4,15 @@ description: 'Run spec-driven feature work through a reviewed plan, proof-backed
 license: CC-BY-4.0
 metadata:
   author: Tech Leads Club - github.com/tech-leads-club
-  version: '6.7.0'
+  version: '7.0.0'
 ---
 
 # Tech Lead's Club - Spec, Lean
 
-Run a decided feature through four moves: `PLAN → CHECKS → BUILD → VERIFY`. A human reviews the
-feature shape before checks freeze its obligations; builders choose reversible implementation detail;
-one fresh Verifier proves the complete feature. There is no task breakdown or component catalogue.
+Run a decided feature through `PLAN → CHECKS → BUILD → VERIFY`. Apply the
+[native approval rule](../wtk/references/construction-constraints.md#native-feature-approval)
+before freezing obligations. Builders own reversible implementation detail; one fresh Verifier
+checks the complete feature.
 
 Before environment setup or handoff, apply [runtime lifecycle](../wtk/references/runtime-lifecycle.md)
 to the checkout's application/test services.
@@ -87,13 +88,8 @@ one-way door, write only `request.md`, saved verbatim before anything else, and 
 `## Intent` and the native [approval receipt](../wtk/references/construction-constraints.md#native-feature-approval). The
 current request can authorize that bounded intent; create no synthetic plan or redundant approval stop.
 
-The plan is the human review boundary. Write the problem, walk the surfaces, write criteria, then
-record the shape that implements them. File order serves the reviewer: `Problem`, `Flow`, `Impact`,
-`Relations`, `Surface`, `Landing`, `Criteria`, `Traceability`, `Out of scope`, `Assumptions`,
-`Observable`, and `Sources`. `Flow` is the path, `Relations` the entities and one-way constraints,
-`Surface` the interface/signature/outcomes, `Landing` the literal irreversible choices and rejected
-alternatives, and `Impact` what existing terms or data change. Placement and reversible
-implementation detail stay in the diff.
+`.specs/features/<feature>/plan.md` freezes scope, criteria and consequential design decisions. Keep reversible
+implementation detail in the diff. The Plan reference owns section order and the template.
 
 `checks.md` derives proof-backed checks from the plan and joins every enumerated interface, entity,
 outcome, and door to a check. `plan.md`, `checks.md`, and `verification.md` therefore stay
@@ -103,7 +99,7 @@ be recorded as a `Landing` decision.
 
 ## Phase references
 
-- **Plan:** human review of EARS criteria, boundary, surfaces, eleven implicit dimensions, and the
+- **Plan:** derive EARS criteria, boundary, surfaces, eleven implicit dimensions, and the
   five shape sections. Ask only genuine decisions; use `n/a - <reason>` where a dimension does not
   apply. Every feature plan then passes the required [`wtk-plan-review`](../wtk-plan-review/SKILL.md)
   before it is presented. Full procedure and closure gate: [plan.md](references/plan.md).
@@ -135,26 +131,17 @@ project root; pass `--root` when cwd differs. A non-zero exit stops the phase.
 The validators own structural detail: `validate_plan.py` checks reviewable shape before presentation;
 `validate_checks.py` catches missing proofs, coverage, swept rows and profile.
 `validate_verification.py` also requires, under `ui`, visual provenance and existing local captures.
-`validate_checks.py` refuses a missing `request.md`, approval receipt or `## Plan review` receipt; who approved which revision and image fidelity are judgments the independent Verifier owns. Run `selftest.py` after validator/template changes.
+`validate_checks.py` refuses a missing `request.md`, missing approval or a plan without a
+`## Plan review` receipt. The independent Verifier judges authorization for the revision and image fidelity.
 If execution is unavailable, inspect the same obligations and report the degraded path.
 
 ## Execution selection
 
-Before delegated work, follow [agent selection](../wtk/references/agent-selection.md) for the
-task-specific settings, overrides and host limits. Skills supply stage
-responsibilities; native role files are optional and remain untouched. When a feature needs a
-persisted route, freeze its selection:
-
-```bash
-python3 .agents/skills/wtk-lean/scripts/workflow_route.py \
-  --root . --feature <feature-slug> --selection-file <selection.json>
-```
-
-The version 4 route records each stage's role and resolved model/effort, scoped to the
-feature and current checkout. It derives the approved verification profile and keeps the Lean builder
-sequential. After the Verifier passes, every feature runs Deep Review until `SHIP`
+Before delegated work, follow [agent selection](../wtk/references/agent-selection.md).
+When persisting a feature route, use `workflow_route.py --selection-file <selection.json>`
+as described there; resume the frozen route rather than choosing again.
+After the Verifier passes, every feature runs Deep Review until `SHIP` by default
 ([review rounds](../wtk/references/review-rounds.md#deep-review-on-every-feature)).
-Unchanged retries and resume reuse the selection through the same helper.
 
 ## Sub-agents and handoff
 

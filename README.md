@@ -120,17 +120,17 @@ reviewer is a fresh session that did not write the work.
 responsibilities; WTK never edits role files. Fresh checking sessions and handoffs use the current checkout.
 
 Feature workflow state follows the [artifact lifecycle](.agents/skills/wtk/references/artifacts.md)
-and remains project-owned. The Lean builder runs sequentially, and every feature runs Deep Review until `SHIP`
+and remains project-owned. The Lean builder runs sequentially. By default, every feature runs Deep Review until `SHIP`
 ([review rounds](.agents/skills/wtk/references/review-rounds.md#deep-review-on-every-feature)). QA uses the project's selected adapter or a capable
 available interface when none is selected. Remediation uses the fixed default `stall_attempts = 3`. When a route
 snapshot is needed, `.specs/features/<feature>/workflow.json` stores each stage's role and resolved model/effort,
 rationale and host limitations scoped to the feature and checkout.
+Unchanged retries and resume reuse those choices.
 
 Hosts differ in what they load. Some read instruction files only from the workspace root and its
 parents and turn a large rule file into a pointer (Antigravity documents 24,000 bytes per file), so
 a nested `AGENTS.md` is not always-on context there. Keep rules that must always apply in the root
 file and treat nested instruction files as on-demand references.
-Unchanged retries and resume reuse those choices.
 
 ## Recommended companion skills and tools
 
@@ -237,8 +237,9 @@ in the native plan/task `## Approval`, in the receiving turn, as
 [construction constraints](.agents/skills/wtk/references/construction-constraints.md#native-feature-approval)
 describes. Lean's `validate_checks.py` refuses a feature with no `request.md`, whose receipt has no non-empty
 `Decision`, or whose `plan.md` has no `## Plan review` receipt. A plan with no open question and no
-one-way door is built without a stop, with `Decision: proceed - no open question`; the
-Verifier confirms who approved which revision. Local edits/commits do not authorize remote delivery.
+one-way door is built without a stop only when implementation was requested and no explicit approval
+is outstanding. The Verifier checks `Decision: proceed - no open question` against those conditions
+or verifies the user's actual decision. Local edits/commits do not authorize remote delivery.
 
 Live recovery records decisions immediately, dispatch intent before send, and actual host identity
 after send. Coordinators reconcile host status/reports before waiting, retrying or replacing work;
@@ -287,7 +288,8 @@ documents. See [artifact ownership and lifecycle](.agents/skills/wtk/references/
 This repository is the source pack and maintainer checkout. Run the focused skill proofs with:
 
 ```bash
-bun run test
+bun run test          # Bun contracts and Node distribution tests
+bun run test:python   # Python workflow and validator suites
 ```
 
 The source checkout keeps skill tests and local development helpers; an installation carries only

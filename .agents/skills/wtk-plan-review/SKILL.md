@@ -1,9 +1,9 @@
 ---
 name: wtk-plan-review
-description: Run the required non-author review of every Lean feature plan before its approval - dispatch the default reviewer, apply the valid findings, record the receipt in plan.md. Use when a wtk-lean plan passes validate_plan.py or when asked to peer review the plan; not implementation review, checks-only work, or plan approval.
+description: Run the required non-author review of every Lean feature plan after validate_plan.py passes. Not approval, checks-only work or implementation review.
 license: CC-BY-4.0
 metadata:
-  version: '6.7.0'
+  version: '7.0.0'
 ---
 
 # Plan review
@@ -26,7 +26,9 @@ ambiguous. With no resolvable `plan.md`, report `no plan found` and dispatch not
 - With no reviewer named in the request, dispatch without asking one fresh non-author reviewer chosen under [agent selection](../wtk/references/agent-selection.md): the routing table's verification role when the project has one, its risk-area role when the plan touches a risk area of [fix verification](../wtk/references/validation.md#fix-verification).
 - Reviewers named in the request or in `--reviewers` are dispatched without asking, in place of the default.
 - A named reviewer the host cannot dispatch is named and its dispatch stops; never substitute
-  another reviewer. Reviewers that can run proceed; with none left, report `incomplete review`.
+  another reviewer. Retain valid findings from available reviewers, but if **any** required reviewer
+  is missing, report `incomplete review` and write no receipt. Resume only the missing assignments
+  for the same plan revision unless the user changes the required set.
 - With no host mechanism for a fresh non-author session, report `incomplete review` naming that gap and the remedy `--reviewers <name>`; write no receipt and stop before the plan is presented.
 
 ## Review
@@ -36,12 +38,15 @@ ambiguous. With no resolvable `plan.md`, report `no plan found` and dispatch not
    writes only `.wtk-plan-review/<feature>/round<N>-<reviewer>.md`. The brief states that the
    prompt replaces the role's own report format and, for a role with no file-write tool, names the
    write mechanism it uses instead, such as its shell.
+   Give one reviewer the [criteria review](../wtk/references/project-requirements.md#review-criteria-before-dependent-feature-build)
+   alongside the architecture review. Fill `{criteria_assignment}` with the resolved procedure
+   path and proposed delta for that reviewer, `none` for the others.
 2. When every reviewer has returned, run
    `python3 <skill-dir>/scripts/validate_findings.py --round <N> <file>` on each file. Re-dispatch a
    reviewer whose file is missing or invalid once; still missing or invalid, report
    `incomplete review` with its defects and write no receipt.
 3. With every file valid, apply each blocker and nit you judge valid to `plan.md` without asking the
-   user which to apply, then rerun `validate_plan.py` from `wtk-lean`.
+   user which to apply, then rerun `validate_plan.py` from `wtk-lean` if the plan changed.
 4. A finding that would change a `Landing` row, scope, or another user-owned product decision
    leaves `plan.md` unchanged for that finding; record it as `question` for the user.
 5. Report `reviewed`.

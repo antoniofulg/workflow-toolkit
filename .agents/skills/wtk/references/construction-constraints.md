@@ -30,6 +30,7 @@ beside `## Intent` in `checks.md`; create no synthetic plan. Use these literal f
 - Scope: <authorized work and limits>
 ```
 
+An explicit approval requirement takes precedence. For a Lean plan without such a requirement:
 Stop for the user only when the plan holds something that is theirs to decide. When the request
 asked for the work and not only for a plan, the plan review left `0 for the user`, and `## Landing`
 has no one-way door, write `- Decision: proceed - no open question` with the plan review as
@@ -65,8 +66,10 @@ phase boundaries, preserve their current state through [context recovery](contex
 
 ## Verify
 
-Under every profile, confirm the `## Approval` receipt names who approved which revision and
-scope; a missing or unattributed receipt is a finding. Reconcile explicit construction
+Under every profile, check the `## Approval` receipt against the original request, source,
+revision and scope. For `proceed`, independently confirm every condition in
+[native feature approval](#native-feature-approval); never attribute it to a human. Otherwise
+verify who authorized the work. Missing or unsupported authority is a finding. Reconcile explicit construction
 requirements with criteria and checks; an omitted requirement is a finding even when all listed
 proofs pass. Trace consumers into the actual shared implementation and inspect the contracted
 dependency direction. A shared import with duplicated behavior, a passing behavior test or a

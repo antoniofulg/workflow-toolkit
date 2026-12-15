@@ -1,10 +1,10 @@
 ---
 name: wtk-setup
-description: Set up, assess, or update a project's WTK guidance through source discovery and a focused policy/driver-skill interview. Use for project harness requests; not feature implementation or automatic installation.
+description: Assess or configure a consuming project's WTK policies and driver skills through a focused interview. Not toolkit maintenance or automatic installation.
 license: CC-BY-4.0
 metadata:
   author: Antonio Fulgêncio
-  version: '6.7.0'
+  version: '7.0.0'
 ---
 
 # Project harness setup

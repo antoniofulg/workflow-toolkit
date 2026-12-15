@@ -84,7 +84,9 @@ verdicts. If only an experiment can settle the question, use a bounded spike ins
 
 1. **`.specs/features/` is transient Lean workflow state.** `request.md`, `plan.md`, `checks.md`,
    `verification.md`, and snapshots travel with the feature through worktrees and gates, then the complete feature
-   directory is deleted after verification and required promotion.
+   directory is deleted only after verification, required promotion and the applicable
+   [closeout gates](../../wtk-ship/SKILL.md#active-feature-closeout). Checking those gates does
+   not authorize remote delivery.
 2. **Promote before cleanup.** Anything that must outlive the feature moves to its real home:
    - A project decision → the resolved [decision store](#decision-store)
    - A PRD, RFC or technical design still needed beyond the feature → its project-owned documentation location

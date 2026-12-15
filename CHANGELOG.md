@@ -4,6 +4,26 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [7.0.0] - 2026-12-15
+
+### Changed
+
+- The WTK router distinguishes direct maintenance, diagnosis, project setup and active feature work.
+  A diagnosis-only request does not authorize edits.
+- Lean can cover architecture and criteria in the same independent plan review. Reuse requires
+  evidence of complete, unchanged coverage. Explicit approval requirements still take precedence.
+- Agents reuse recorded decisions and dispatch settings on recovery. Missing role presets do not
+  block independent review, but a missing required reviewer leaves the review incomplete.
+- Lean and modular closeout recheck committed promotions before removing working files.
+  When Deep Review applies, pass `--review-state <path-to-state.json>` to `close_feature.py`.
+  The helper checks the latest `SHIP` round and its commit before deleting a Lean feature.
+
+### Updating
+
+Update all 16 skills together. Existing workflow snapshots and project settings need no migration.
+Projects using `deep review: on demand` omit `--review-state` only when no review ran.
+Pinned installations must change their source ref to receive this release.
+
 ## [6.7.0] - 2026-12-14
 
 ### Changed

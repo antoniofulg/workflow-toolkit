@@ -1,20 +1,42 @@
 ---
 name: wtk
-description: Route Workflow Toolkit work to the smallest applicable procedure, including bounded instruction or documentation corrections. Use for feature work, fixes, or workflow questions.
+description: Choose a Workflow Toolkit route for a goal, fix, or workflow question. Handle bounded corrections directly; skip routing when a specific phase is requested.
 license: CC-BY-4.0
 metadata:
   author: Antonio Fulgêncio
-  version: '6.7.0'
+  version: '7.0.0'
 ---
 
 # Workflow Toolkit
 
-Use this entrypoint to select the smallest applicable Workflow Toolkit procedure. Keep the
-router loaded and load only the selected skill and its directly relevant references.
+Choose by requested outcome, then by the active artifacts for **that work**. A named capability
+or its plain-language equivalent goes directly to that skill, not through planning. Do not start
+execution for a question, assessment or artifact-only request.
 
 ## Route
 
-Load shared references only for the current operation:
+| Request or existing state | Next action |
+| --- | --- |
+| PRD, RFC or ADR only | Follow [artifact ownership](references/artifacts.md#product-and-decision-artifacts); stop at that document. |
+| Adopt or reassess project policies or driver responsibilities | `wtk-setup`; assessment is read-only. Installation alone never runs setup. |
+| Bounded docs, skill instructions, catalog registration or direct correction | Apply [validation](references/validation.md) directly through scoped checks and local commit, including fix verification for executable changes. Escalate changed authority, contracts or unresolved choices, not labels or pending delivery. |
+| Active `.specs/features/<feature>/` | Resume `wtk-lean` from the last supported phase (`request.md` alone: Plan). Never convert to modular artifacts. |
+| Approved modular `.tasks/<name>.md` or `.checks/<feature>.md` | `wtk-implement`. For a decided design needing a modular task contract, use `wtk-plan`. |
+| Unresolved product or architecture choice, including one raised by analytics or errors | `wtk-discover`. Respect stop verdicts. On a build decision here continue to `wtk-lean`; direct discovery retains its `wtk-plan` handoff. |
+| Decided feature | `wtk-lean` for Plan, Checks, Build and Verify. |
+
+A diagnosis with no unresolved product or architecture choice stays direct; do not
+route to discovery merely because the cause is unknown.
+
+Route "peer review the plan" to `wtk-plan-review`, not implementation review. Route "review in depth"
+to `wtk-deep-review`, "check reuse" to `wtk-reuse-review`, "walk QA" to `wtk-qa`, "ship it" to
+`wtk-ship` and "check knowledge" to `wtk-knowledge-check`. For tests, `wtk-test-review` examines
+one scope with mutation; `wtk-test-audit` ranks suite cost or flakiness from CI. Both propose only.
+
+## Shared references
+
+Use only rows matching the current operation. Reuse unchanged guidance already in context;
+a new session resolves its own applicable sources.
 
 | Operation | Reference |
 | --- | --- |
@@ -27,7 +49,8 @@ Load shared references only for the current operation:
 | Choose checks or reuse evidence | [Validation](references/validation.md) |
 | Start, reuse or close an application/test environment | [Runtime lifecycle](references/runtime-lifecycle.md) |
 | Report completion or commit evidence | [Evidence](references/evidence.md) |
-| Write, review or derive tests, choose their layer, or handle an unstable test | [Test contract](references/test-contract.md) |
+| Plan specs or tasks, derive or review tests, choose their layer, or handle an unstable test | [Test contract](references/test-contract.md) |
+| Change user-visible behavior | [QA scenarios](../wtk-qa/references/qa-scenarios.md) |
 | Review code or act on findings | [Review rounds](references/review-rounds.md) |
 | Create a branch or isolate a checkout | [Git](references/git.md) |
 | PRD/RFC/ADR work, decision-store ownership, or artifact retention | [Artifacts](references/artifacts.md) |
@@ -37,45 +60,6 @@ Load shared references only for the current operation:
 | Implementation through delivery, when the project's `AGENTS.md` opts into execution metrics ([settings](references/project-settings.md)) | [Execution metrics](references/execution-metrics.md) |
 | Derive criteria/checks, build, verify, or apply adopted project guidance | [Project requirements](references/project-requirements.md) |
 | Read or record a project-declared WTK command, path or policy | [Project settings](references/project-settings.md) |
-
-- An explicit PRD, RFC or ADR authoring request: follow
-  [product and decision artifacts](references/artifacts.md#product-and-decision-artifacts).
-  Honor the requested document boundary; an artifact-only request does not start a feature build.
-- A request to set up, assess or update a project's guidance and driver-skill responsibilities:
-  read and invoke `wtk-setup`. Assessment remains read-only; installation itself never runs setup.
-- An authorized bounded documentation, instruction-only skill, or direct correction: the active
-  agent applies the maintenance route in `.agents/skills/wtk/references/validation.md`, including declarative
-  registration in an existing skill catalog. Complete its scoped checks and local commit; a change
-  to executable code then follows that reference's fix verification. Escalate for a substantive behavior or authority change, not merely a new
-  skill name, registry entry, CLI label, or pending merge.
-- An unshaped idea, an analytics/error signal requiring a product or architecture decision, or
-  competing solution alternatives: read and invoke `wtk-discover`. It may conclude build,
-  build smaller/differently, not now, or do not build.
-- An existing integrated Lean feature directory with `request.md`, `plan.md`,
-  `checks.md`, or `verification.md`: resume the matching `wtk-lean` phase (`request.md` alone: Plan); do not route it to the modular entries.
-- A decided feature without Lean artifacts: read and invoke `wtk-lean`, which runs Plan → Checks →
-  Build → Verify using `.specs/features/<feature>/plan.md`, `checks.md`, and `verification.md`.
-- A decided design or ticket that needs the modular upstream contract: read and invoke `wtk-plan`,
-  which produces the upstream `.tasks/<name>.md` contract.
-- An approved modular `.tasks/<name>.md` or `.checks/<feature>.md`: read and invoke
-  `wtk-implement`.
-- A request to review, audit or slim the tests of a module, feature or page: read and invoke
-  `wtk-test-review`. It proposes removals and missing tests; it never deletes a test.
-- Slow or flaky CI, or a request to audit the suite's cost, find which tests can be cheaper or
-  reduce test cost: read and invoke `wtk-test-audit`. It ranks and classifies the whole suite from
-  CI data and proposes only; one scope with mutation stays `wtk-test-review`.
-- A diagnosis with no unresolved product or architecture choice: continue diagnosis directly; do not
-  route to discovery merely because the cause is unknown.
-- A user explicitly names a capability (`wtk-deep-review`, `wtk-qa`, `wtk-ship`, or
-  another `wtk-*` skill): invoke that capability directly and do not reopen planning.
-- A capability requested in plain words routes the same way: "review in depth" → `wtk-deep-review`,
-  "peer review the plan" → `wtk-plan-review`, "check reuse" → `wtk-reuse-review`, "walk QA" →
-  `wtk-qa`, "ship it" → `wtk-ship`, "check knowledge" → `wtk-knowledge-check`, "review the tests of
-  X" → `wtk-test-review`, "reduce test cost" → `wtk-test-audit`.
-
-When `wtk-discover` resolves an idea that entered through this router, continue into the integrated
-Lean route after the discovery decision. Direct invocation of `wtk-discover` retains its upstream
-modular handoff to `wtk-plan`.
 
 Ask only the smallest question needed to distinguish routes. Do not preload quality, UI, security,
 QA, review, or delivery procedures; load them only when the selected route or changed surface
@@ -88,6 +72,5 @@ a screen or interaction, read `references/ui-ux.md` and any feature `uiux.md`; a
 changed screen skips it. `wtk-lean` defaults its approved verification profile to `standard`; use `ui`
 when binding interface sources are part of the feature.
 
-The Lean artifacts and the modular entries deliberately retain their upstream names and schemas.
-Completed feature artifacts are transient: after independent verification and selected local gates,
-promote durable facts and delete the feature directory according to the lifecycle procedure.
+For feature close, follow [review rounds](references/review-rounds.md) and the
+[artifact lifecycle](references/artifacts.md). A passing Verifier alone does not authorize cleanup.
