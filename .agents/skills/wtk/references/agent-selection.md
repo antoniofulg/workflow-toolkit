@@ -55,8 +55,11 @@ Do not ask the human to choose or approve an agent, model or effort, and do not 
 wins. `plan_review` runs for every Lean feature plan with the default reviewer of `wtk-plan-review`;
 named reviewers replace it.
 
-Reuse a selection for unchanged retries, resume and handoff. Stop a dispatch only when the host has
+Reuse a selection for unchanged retries, resume and handoff. A missing advisory preset is not a
+missing capability. For automatic selection, apply the fallback above. Stop a dispatch only when the host has
 no way to run a fresh non-author session for a stage that needs one; name that gap.
+An explicitly required reviewer is not an advisory preset. Keep the review incomplete if unavailable;
+follow the [named reviewer rules](../../wtk-plan-review/SKILL.md#staff) for plan review.
 
 ## Freeze a feature selection
 

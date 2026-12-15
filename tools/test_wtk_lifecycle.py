@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
+import re
 import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -80,6 +84,63 @@ class WtkLifecycleTests(unittest.TestCase):
             self.assertTrue(not (root / ".specs" / "features").exists() or (root / ".specs" / "features").is_dir())
         finally:
             shutil.rmtree(root)
+
+    def test_review_gate_before_deletion(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target = make_feature(root)
+            state = root / "state.json"
+            script = ROOT / ".agents/skills/wtk-ship/scripts/close_feature.py"
+
+            def git(*args):
+                return subprocess.check_output(
+                    ["git", "-c", "user.name=fixture", "-c", "user.email=test@example.com",
+                     "-c", "commit.gpgsign=false", *args], cwd=root, text=True,
+                ).strip()
+
+            def close(error=None):
+                before = tree_state(target)
+                result = subprocess.run(
+                    [sys.executable, str(script), "fixture", "--root", str(root),
+                     "--promoted", "--review-state", state.name], capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode, 1 if error else 0, result.stderr)
+                if error:
+                    self.assertIn(error, result.stderr)
+                    self.assertEqual(tree_state(target), before)
+                else:
+                    self.assertFalse(target.exists())
+
+            git("init", "-q")
+            lessons = root / ".specs/LESSONS.md"
+            lessons.write_text("original")
+            git("add", ".")
+            git("commit", "-qm", "initial")
+            head = git("rev-parse", "HEAD")
+            for name, field in (("verification.md", "verified_sha"), ("proofs.md", "**HEAD**")):
+                path = target / name
+                path.write_text(re.sub(rf"(?m)^{re.escape(field)}: .*", f"{field}: {head}", path.read_text()))
+            reviewed = {"head": head, "verdict": "SHIP", "n": 1}
+            close("state.json")
+            state.write_text(json.dumps({"rounds": [reviewed, dict(reviewed, n=2, verdict="REWORK")]}))
+            close("latest Deep Review round must be SHIP")
+            tree = git("rev-parse", "HEAD^{tree}")
+            state.write_text(json.dumps({"rounds": [dict(reviewed, head=tree)]}))
+            close("Deep Review head is not a commit")
+            state.write_text(json.dumps({"rounds": [reviewed]}))
+            lessons.write_text("promoted")
+            git("commit", "-qam", "promote outside feature")
+            close("Deep Review does not cover")
+            reviewed["head"] = git("rev-parse", "HEAD")
+            state.write_text(json.dumps({"rounds": [reviewed]}))
+            git("mv", ".specs/LESSONS.md", ".specs/features/fixture/notes.md")
+            git("commit", "-qm", "move into feature")
+            close("Deep Review does not cover")
+            reviewed["head"] = git("rev-parse", "HEAD")
+            state.write_text(json.dumps({"rounds": [reviewed]}))
+            (target / "notes.md").write_text("transient")
+            git("commit", "-qam", "feature-only update")
+            close()
 
     def test_cleanup_refuses_unsafe_states(self) -> None:
         module = load_module()

@@ -30,8 +30,10 @@ artifact in the checkout, needs no Deep Review. While those artifacts exist, the
 
 ## Active feature closeout
 
-An active Lean feature has `.specs/features/<feature>/plan.md`, `checks.md`, and independent
-`verification.md`. The following steps apply to that feature scope.
+Apply these steps to `.specs/features/<feature>/checks.md` and independent `verification.md`,
+with `plan.md` unless the feature is checks-only. Preparation alone authorizes neither deletion
+nor remote actions. Preserve the artifacts when a required closeout check is missing. A check
+available only after push gates merge, not local verification; never report it as passed while unavailable.
 
 Resolve or resume the selection through `.agents/skills/wtk-lean/scripts/workflow_route.py`
 when a feature snapshot is required. Delegation follows
@@ -45,22 +47,28 @@ when a feature snapshot is required. Delegation follows
    their affected scope, then pass the [Deep Review gate](#deep-review-gate).
 3. Promote durable decisions, lessons, product promises, architecture rules, and QA evidence to
    their owning stores. Promotion is semantic work; do not invent an automatic knowledge merger.
-4. After promotion is complete, delete the entire transient feature directory with
-   `python3 .agents/skills/wtk-ship/scripts/close_feature.py <feature> --promoted`. The helper refuses
-   cleanup without a passing verification receipt and explicit promotion confirmation.
+4. Commit promotions and recheck any changed inputs before deletion. When the Deep Review gate
+   applies, use `python3 .agents/skills/wtk-ship/scripts/close_feature.py <feature> --promoted --review-state .wtk-deep-review/<target>/state.json`
+   with the actual feature review output. Omit `--review-state` only under `deep review: on demand`
+   when review never ran. The coordinator selects policy and confirms review scope; the helper checks the
+   supplied last round against Git, validates verification and requires promotion confirmation.
 
 **Modular closeout.** Modular work carries `.tasks/<name>.md`, `.checks/<feature>.md` and the
 Verifier's `.checks/<feature>.verified.md`. Confirm that report's verdict passes with every check
-proven, then apply steps 2 and 3, the Deep Review gate included, to its scope. Keep or delete those working files under the
-project's tracking convention; `close_feature.py` applies only to Lean feature directories.
+proven, then apply steps 2 and 3, the Deep Review gate included, to its scope. Commit promotions,
+recheck affected evidence and pass the gate on that revision before removing any working files
+under the project's tracking convention;
+`close_feature.py` applies only to Lean feature directories.
 
 ## Deep Review gate
 
-Every feature is delivered on a `SHIP` verdict ([review rounds](../wtk/references/review-rounds.md#deep-review-on-every-feature)). Before the push, read the last round of `.wtk-deep-review/<target>/state.json` in this checkout: its verdict is `SHIP`, and its `head` is the delivered head or `git diff --name-only <head>..HEAD` lists only paths under `.specs/features/<feature>/`.
+Under `deep review: on demand` in the project's [settings](../wtk/references/project-settings.md), this gate applies only to a review that ran. Otherwise require [review on every feature](../wtk/references/review-rounds.md#deep-review-on-every-feature). A missing record is not evidence that review never ran.
 
-When that file is absent, the verdict differs, or any other path changed after `head`, a merge from main included, run the missing round first: incremental when prior state exists, full otherwise. Write the record below only from that file, never from memory or a report. The promotion and cleanup commits of closeout step 3 do not reopen the gate.
+Before deletion and again before push, read the last round of `.wtk-deep-review/<target>/state.json` for the feature range in this checkout: its verdict is `SHIP`, and its `head` is the delivered head or `git diff --name-only <head>..HEAD` lists only paths under `.specs/features/<feature>/`. Require a full commit ID, not a tree or tag. Check both sides of renames with `--no-renames`. The directory exception is Lean-only. If comparison fails, keep the artifacts and resolve the gap.
 
-Put `Deep Review: SHIP, round <n>, reviewed_head <full sha>` in the pull request description. Under `deep review: on demand` in the project's [settings](../wtk/references/project-settings.md), this gate applies only to a review that ran.
+When that file is absent, the verdict differs, or any other path changed after `head`, a merge from main included, run the missing round first: incremental when prior state exists and its head is an ancestor, full otherwise. Promotions outside the feature directory count like any other change. Write the record below only from that file, never from memory or a report.
+
+When the gate applies, put `Deep Review: SHIP, round <n>, reviewed_head <full sha>` in the pull request description.
 
 ## Delivery authority
 

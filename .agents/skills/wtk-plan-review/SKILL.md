@@ -26,7 +26,9 @@ ambiguous. With no resolvable `plan.md`, report `no plan found` and dispatch not
 - With no reviewer named in the request, dispatch without asking one fresh non-author reviewer chosen under [agent selection](../wtk/references/agent-selection.md): the routing table's verification role when the project has one, its risk-area role when the plan touches a risk area of [fix verification](../wtk/references/validation.md#fix-verification).
 - Reviewers named in the request or in `--reviewers` are dispatched without asking, in place of the default.
 - A named reviewer the host cannot dispatch is named and its dispatch stops; never substitute
-  another reviewer. Reviewers that can run proceed; with none left, report `incomplete review`.
+  another reviewer. Retain valid findings from available reviewers, but if **any** required reviewer
+  is missing, report `incomplete review` and write no receipt. Resume only the missing assignments
+  for the same plan revision unless the user changes the required set.
 - With no host mechanism for a fresh non-author session, report `incomplete review` naming that gap and the remedy `--reviewers <name>`; write no receipt and stop before the plan is presented.
 
 ## Review
