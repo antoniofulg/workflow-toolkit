@@ -227,6 +227,7 @@ sequenceDiagram
 | English | Português |
 |---|---|
 | How to read | Como ler |
+| Ready to plan? | Pronto para planejar? |
 | Summary | Resumo |
 | Context and problem | Contexto e problema |
 | Evidence | Evidência |

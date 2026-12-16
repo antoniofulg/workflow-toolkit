@@ -418,7 +418,7 @@ Cause: every flow under Flows, every table under Schema, every endpoint under Co
 Solution: cut the slices first. Each one carries its own behaviour table, flow, schema, contract and open questions. The only things above the slices are what belongs to the whole design - the summary, how it works, the key decisions, the open table - and an index with one status per slice.
 
 ### Ten decisions said eighty times
-Cause: the transaction appears in Situation, Prior art, Shape twice, two Key decisions, the slice's Delivers, its behaviour table, its diagram, a paragraph after the diagram, a cross-cutting line, a decisions row and a schema note. Every section was "earned by having content", and the transaction has content everywhere.
+Cause: the transaction appears in Summary, Context and problem, How it works twice, two Key decisions, the slice's Delivers, its behaviour table, its diagram, a paragraph after the diagram, a cross-cutting line, a decisions row and a schema note. Every section was "earned by having content", and the transaction has content everywhere.
 Solution: each decision has one home. Key decisions holds it; the slice cites it by code and name; the diagram shows it; the Summary and the index tables point at it without explaining it; nothing else mentions it. Then remove the per-slice decisions table, the cross-cutting line and the Adds/Changes list - they were the repetition's vehicles.
 
 ### Complete, and nobody can read it
