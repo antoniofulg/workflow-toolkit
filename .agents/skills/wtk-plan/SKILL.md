@@ -4,7 +4,7 @@ description: 'Turn decided sources into modular tasks with observable criteria a
 license: CC-BY-4.0
 metadata:
   author: Tech Leads Club - github.com/tech-leads-club
-  version: '7.0.0'
+  version: '7.1.0'
 ---
 
 # TLC Plan

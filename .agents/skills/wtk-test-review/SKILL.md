@@ -4,7 +4,7 @@ description: Review the tests of one module, feature or page with scoped mutatio
 license: CC-BY-4.0
 metadata:
   author: Antonio Fulgêncio
-  version: '7.0.0'
+  version: '7.1.0'
 ---
 
 # Test review
