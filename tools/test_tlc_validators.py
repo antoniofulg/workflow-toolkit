@@ -701,6 +701,24 @@ class WorkflowValidatorTests(unittest.TestCase):
             self.assertEqual(foreign.returncode, 1, foreign.stdout + foreign.stderr)
             self.assertIn(f"verified_sha {first[:12]} is neither HEAD nor an ancestor of it", foreign.stdout)
 
+    def test_verified_sha_is_stale_after_post_verify_code_change(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            feature, _ = self._verified(root)
+            verified = full_head(root)
+            (root / "app.py").write_text("x = 2\n", encoding="utf-8")
+            later = commit_all(root)
+            # Regenerating proofs.md at the new HEAD without re-verifying must still fail verified_sha.
+            proofs = feature / "proofs.md"
+            proofs.write_text(
+                re.sub(r"(?m)^\*\*HEAD\*\*: .*", f"**HEAD**: {later}", proofs.read_text(encoding="utf-8")),
+                encoding="utf-8",
+            )
+            result = run_gate(root, "validate_verification")
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn(f"verified_sha {verified[:12]} is stale", result.stdout)
+            self.assertIn("app.py changed since", result.stdout)
+
     def test_report_template_starts_with_verified_sha(self) -> None:
         verify = (SCRIPTS.parent / "references/verify.md").read_text(encoding="utf-8")
         template = verify.split("## 6. Report", 1)[1].split("```markdown\n", 1)[1]

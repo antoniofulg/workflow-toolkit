@@ -139,7 +139,8 @@ def _checks_context(fdir):
     path = os.path.join(fdir, "checks.md")
     if not os.path.exists(path):
         return None, False, []
-    body = open(path, encoding="utf-8", errors="replace").read()
+    with open(path, encoding="utf-8", errors="replace") as source:
+        body = source.read()
     lines = strip_fences(body)
     return _profile("\n".join(lines)), has_heading(lines, "Test policy"), lines
 
@@ -241,6 +242,9 @@ def _verified_sha_errors(fdir, name, text):
         ancestor = _git(fdir, "merge-base", "--is-ancestor", sha, "HEAD")
         if not ancestor or ancestor.returncode != 0:
             return [f"{name}: verified_sha {sha[:12]} is neither HEAD nor an ancestor of it - the report judged another history"]
+        why = _proofs_stale(fdir, sha)
+        if why:
+            return [f"{name}: verified_sha {sha[:12]} is stale ({why}) - re-verify at HEAD"]
     return []
 
 
@@ -359,7 +363,8 @@ def _check_feature(fdir, name):
         )
         return errors, warnings
 
-    text = open(vpath, encoding="utf-8", errors="replace").read()
+    with open(vpath, encoding="utf-8", errors="replace") as source:
+        text = source.read()
     lines = strip_fences(text)
     body = "\n".join(lines)
 
@@ -573,7 +578,8 @@ def _appears_complete(fdir):
     checks = os.path.join(fdir, "checks.md")
     if not os.path.exists(checks):
         return False
-    body = open(checks, encoding="utf-8", errors="replace").read()
+    with open(checks, encoding="utf-8", errors="replace") as source:
+        body = source.read()
     if not re.search(r"^\**\s*C\d+\s*\**\s*[-–—:]", body, re.MULTILINE):
         return False
     if re.search(r"^\s*-\s*\[\s\]", body, re.MULTILINE):

@@ -79,11 +79,34 @@ class WtkLifecycleTests(unittest.TestCase):
         root = Path(tempfile.mkdtemp())
         try:
             target = make_feature(root)
-            module.close_feature(root, "fixture", promoted=True)
+            (root / "AGENTS.md").write_text("## wtk-settings\n\n- deep review: on demand\n", encoding="utf-8")
+            module.close_feature(root, "fixture", promoted=True, no_review_on_demand=True)
             self.assertFalse(target.exists())
             self.assertTrue(not (root / ".specs" / "features").exists() or (root / ".specs" / "features").is_dir())
         finally:
             shutil.rmtree(root)
+
+    def test_cleanup_fails_closed_without_review_state(self) -> None:
+        module = load_module()
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            target = make_feature(root)
+            before = tree_state(target)
+            with self.assertRaisesRegex(ValueError, "--review-state is required"):
+                module.close_feature(root, "fixture", promoted=True)
+            self.assertEqual(tree_state(target), before)
+
+            with self.assertRaisesRegex(ValueError, "deep review: on demand"):
+                module.close_feature(root, "fixture", promoted=True, no_review_on_demand=True)
+            self.assertEqual(tree_state(target), before)
+
+            (root / "AGENTS.md").write_text("## wtk-settings\n\n- deep review: on demand\n", encoding="utf-8")
+            review_state = root / ".wtk-deep-review" / "fixture" / "state.json"
+            review_state.parent.mkdir(parents=True)
+            review_state.write_text(json.dumps({"rounds": [{"n": 1, "verdict": "REWORK"}]}), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Deep Review state exists"):
+                module.close_feature(root, "fixture", promoted=True, no_review_on_demand=True)
+            self.assertEqual(tree_state(target), before)
 
     def test_review_gate_before_deletion(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -137,7 +160,26 @@ class WtkLifecycleTests(unittest.TestCase):
             git("commit", "-qm", "move into feature")
             close("Deep Review does not cover")
             reviewed["head"] = git("rev-parse", "HEAD")
+            state.write_text(json.dumps({"rounds": [reviewed], "ledger": [{"status": "open", "severity": "major"}]}))
+            close("open Critical or Major")
+            with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as external:
+                external.write(json.dumps({"rounds": [reviewed]}))
+                external_path = Path(external.name)
+            try:
+                before = tree_state(target)
+                escape = subprocess.run(
+                    [sys.executable, str(script), "fixture", "--root", str(root),
+                     "--promoted", "--review-state", str(external_path)], capture_output=True, text=True,
+                )
+                self.assertEqual(escape.returncode, 1, escape.stderr)
+                self.assertIn("must remain inside --root", escape.stderr)
+                self.assertEqual(tree_state(target), before)
+            finally:
+                external_path.unlink(missing_ok=True)
             state.write_text(json.dumps({"rounds": [reviewed]}))
+            (root / "dirty.txt").write_text("uncommitted", encoding="utf-8")
+            close("uncommitted changes outside")
+            (root / "dirty.txt").unlink()
             (target / "notes.md").write_text("transient")
             git("commit", "-qam", "feature-only update")
             close()
@@ -243,10 +285,11 @@ class WtkLifecycleTests(unittest.TestCase):
         module = load_module()
         root = Path(tempfile.mkdtemp())
         try:
+            (root / "AGENTS.md").write_text("## wtk-settings\n\n- deep review: on demand\n", encoding="utf-8")
             legacy = make_feature(root, "legacy-pending")
             before = {path.relative_to(legacy): path.read_bytes() for path in legacy.rglob("*") if path.is_file()}
             make_feature(root, "fixture")
-            module.close_feature(root, "fixture", promoted=True)
+            module.close_feature(root, "fixture", promoted=True, no_review_on_demand=True)
             after = {path.relative_to(legacy): path.read_bytes() for path in legacy.rglob("*") if path.is_file()}
             self.assertEqual(after, before)
         finally:
