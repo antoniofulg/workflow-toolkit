@@ -329,7 +329,7 @@ def main(path):
             clear_words = "|".join(CLEAR + ("claras", "claros"))
             text_val = m.group(1).lower()
             claim = (
-                re.search(r"(\d+)\s+(?:of|de)\s+\d+\s+(?:\w+\s+)?(?:%s)" % clear_words, text_val)
+                re.search(r"(\d+)\s*(?:/|\b(?:out\s+of|of|de)\b)\s*\d+\s+(?:\w+\s+)?(?:%s)" % clear_words, text_val)
                 or re.search(r"(\d+)\s+(?:\w+\s+)?(?:%s)" % clear_words, text_val)
             )
             n_exact = sum(1 for i in slices.values() if i["status"].strip().lower() in CLEAR)

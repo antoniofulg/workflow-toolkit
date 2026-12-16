@@ -48,9 +48,13 @@ HEADER_RE = re.compile(r"^(?P<type>\w+)(?:\((?P<scope>[^)]+)\))?(?P<bang>!)?: (?
 AGENT_TRAILER_RE = re.compile(r"^\s*(?:Made-with|Generated-by|Assisted-by)\s*:", re.IGNORECASE)
 COAUTHOR_RE = re.compile(r"^\s*Co-Authored-By\s*:\s*(.*)$", re.IGNORECASE)
 AGENT_IDENTITY_RE = re.compile(
-    r"\b(?:bot|claude|anthropic|openai|codex|copilot|cursor|cursoragent|gemini|antigravity|"
-    r"aider|devin|windsurf|cody|tabnine|chatgpt|gpt-\d|ai)\b|"
-    r"\[bot\]|noreply@(?:anthropic|openai|cursor|google)\.",
+    r"\[bot\]|\bbot\b|"
+    r"noreply@(?:anthropic|openai|cursor|google|github)\.|"
+    r"\b(?:anthropic|openai|codex|copilot|cursoragent|cursor|antigravity|aider|windsurf|"
+    r"tabnine|chatgpt|gpt-\d+|amazon\s*q)\b|"
+    r"\bclaude\s+(?:code|ai|opus|sonnet|haiku)\b|"
+    r"\bgemini\s+(?:cli|code|pro|flash|ultra|\d)\b|"
+    r"\b(?:ai|llm)\s+(?:agent|assistant|coder|bot)\b",
     re.IGNORECASE,
 )
 UNTRACKED_SHOWN = 8
@@ -179,7 +183,7 @@ def main(argv=None):
     p.add_argument("--message", default=None, help="the commit message as a string")
     p.add_argument("--root", default=".", help="project root that contains .specs/ (default: current dir)")
     p.add_argument("--allow-trailers", action="store_true",
-                   help="accept Co-Authored-By and Made-with trailers, for a repository that asks for them")
+                   help="accept AI/agent trailers (Co-Authored-By, Made-with, Generated-by, Assisted-by), for a repository that asks for them")
     args = p.parse_args(argv)
 
     message = read_message(args)

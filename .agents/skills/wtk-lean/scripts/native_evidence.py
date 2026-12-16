@@ -88,9 +88,9 @@ PROCEED_RE = re.compile(
     re.IGNORECASE,
 )
 FOR_THE_USER_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s+for the user", re.IGNORECASE)
-QUESTION_RE = re.compile(r"\bquestion\b", re.IGNORECASE)
+QUESTION_RE = re.compile(r"^\W*(?:(?:open|user)\s+)?question\b", re.IGNORECASE)
 BLOCKER_ID_RE = re.compile(r"^\W*B-\d{3}\b", re.IGNORECASE)
-DECLINED_RE = re.compile(r"\bdeclined\b", re.IGNORECASE)
+DECLINED_RE = re.compile(r"^\W*declined\b", re.IGNORECASE)
 LANDING_NONE_RE = re.compile(r"^\s*[-*]?\s*\**(?:none|nothing)\b", re.IGNORECASE)
 PLAN_REVIEW_OUTCOME_RE = re.compile(r"^\s*[-*]\s*\**Outcome\**\s*:\s*(.*)$", re.IGNORECASE)
 
@@ -102,19 +102,25 @@ def _heading_matches(heading_level, heading_text, section, prefix=False):
 
 
 def section_lines(path, section, *, prefix=False):
-    """The lines inside `section` of `path`, outside fences; returns None when the heading is absent."""
+    """The lines inside `section` of `path`, outside fences; returns None when the heading is absent.
+
+    When `prefix=True`, subheadings deeper than the matched section heading stay inside the section
+    until a heading of equal or higher level ends it.
+    """
     with open(path, encoding="utf-8") as source:
         lines = unfenced_lines(source.read())
-    inside, found, seen = False, [], False
-    max_level = 4 if prefix else 2
+    inside_level, found, seen = None, [], False
     for line in lines:
         heading = re.match(r"^(#{1,6})\s+(.+?)\s*#*\s*$", line)
-        if heading and len(heading[1]) <= max_level:
-            if _heading_matches(len(heading[1]), heading[2], section, prefix=prefix):
-                inside, seen = True, True
-            else:
-                inside = False
-        elif inside:
+        if heading:
+            level = len(heading[1])
+            if _heading_matches(level, heading[2], section, prefix=prefix):
+                inside_level, seen = level, True
+                continue
+            if inside_level is not None and level <= inside_level:
+                inside_level = None
+                continue
+        if inside_level is not None:
             found.append(line)
     return found if seen else None
 
@@ -149,11 +155,12 @@ def proceed_errors(plan_path):
     if not counts or any(count != "0" for count in counts):
         reasons.append("the `## Plan review` outcome does not read `0 for the user`")
     review_rows = table_rows(review)
-    # The finding's own title sits in the first column and may hold the word.
-    if any(QUESTION_RE.search(cell) for row in review_rows for cell in row[1:]):
+    # The finding's own title sits in the first column and may hold the word; anchored matching
+    # ignores incidental words in `Changed` descriptions while catching disposition cells.
+    if any(QUESTION_RE.match(cell) for row in review_rows for cell in row[1:]):
         reasons.append("a plan-review finding is a `question`")
     if any(
-        BLOCKER_ID_RE.match(row[0]) and any(DECLINED_RE.search(cell) for cell in row[1:])
+        BLOCKER_ID_RE.match(row[0]) and any(DECLINED_RE.match(cell) for cell in row[1:])
         for row in review_rows
         if row
     ):

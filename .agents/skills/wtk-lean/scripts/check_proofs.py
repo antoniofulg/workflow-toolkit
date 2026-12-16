@@ -59,11 +59,14 @@ STANDALONE_ZERO_PASS_RE = (
     (re.compile(r"(?m)^\s*0\s+pass\b"), re.compile(r"(?m)^\s*[1-9]\d*\s+(?:skip|todo)\b|\bRan\s+0\s+tests\b")),
     # Node --test summary: "pass 0" alongside skipped/todo or "tests 0"
     (re.compile(r"(?mi)^\s*[\u2139i#]?\s*pass\s+0\b"), re.compile(r"(?mi)^\s*[\u2139i#]?\s*(?:skipped|todo)\s+[1-9]\d*\b|^\s*[\u2139i#]?\s*tests\s+0\b")),
-    # Python unittest: "Ran 0 tests" or "OK (skipped=..." / "OK (expected failures=..."
-    (re.compile(r"\bRan\s+0\s+tests\b|\bOK\s*\([^)]*(?:skipped=|expected failures=)"), re.compile(r".")),
+    # Python unittest: "Ran 0 tests" (OK with skipped/expected failures is checked with counts below)
+    (re.compile(r"\bRan\s+0\s+tests\b"), re.compile(r".")),
     # Pytest: "no tests ran" / "collected 0 items"
     (re.compile(r"(?i)\bno\s+tests\s+ran\b|\bcollected\s+0\s+items\b"), re.compile(r".")),
 )
+UNITTEST_RAN_RE = re.compile(r"\bRan\s+(\d+)\s+tests?\b")
+UNITTEST_OK_META_RE = re.compile(r"\bOK\s*\(([^)]*)\)")
+UNITTEST_NONPASS_RE = re.compile(r"\b(?:skipped|expected failures)\s*=\s*(\d+)")
 PYTEST_SKIP_ONLY_RE = re.compile(r"(?i)\b[1-9]\d*\s+(?:skipped|xfailed|deselected)\b")
 PYTEST_PASSED_RE = re.compile(r"(?i)\b[1-9]\d*\s+passed\b")
 PIPE_RE = re.compile(r"(?<!\|)\|(?!\|)")
@@ -139,6 +142,13 @@ def standalone_skipped(output):
     (only skipped/todo/xfail/deselected or 0 tests collected)."""
     for primary, secondary in STANDALONE_ZERO_PASS_RE:
         if primary.search(output) and secondary.search(output):
+            return True
+    ran_match = UNITTEST_RAN_RE.search(output)
+    ok_meta = UNITTEST_OK_META_RE.search(output)
+    if ran_match and ok_meta:
+        total = int(ran_match.group(1))
+        non_pass = sum(int(n) for n in UNITTEST_NONPASS_RE.findall(ok_meta.group(1)))
+        if non_pass >= total:
             return True
     if PYTEST_SKIP_ONLY_RE.search(output) and not PYTEST_PASSED_RE.search(output):
         return True

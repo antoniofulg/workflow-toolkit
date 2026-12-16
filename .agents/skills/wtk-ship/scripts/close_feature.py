@@ -62,6 +62,47 @@ def _resolve_state_path(root: Path, state: Path) -> Path:
     return candidate
 
 
+def _check_clean_worktree(root: Path, target: Path, state_path: Path | None = None) -> None:
+    feature_rel = target.relative_to(root).as_posix()
+    status = subprocess.run(
+        ["git", "-c", "core.quotePath=false", "status", "--porcelain", "--untracked-files=all"],
+        cwd=root, encoding="utf-8", errors="replace", capture_output=True, check=False,
+    )
+    if status.returncode != 0:
+        raise ValueError(status.stderr.strip() or "git status failed while checking working tree")
+    state_rel = state_path.relative_to(root).as_posix() if state_path is not None else None
+    dirty = []
+    for line in status.stdout.splitlines():
+        if len(line) < 4:
+            continue
+        path_part = line[3:].strip().strip('"')
+        if " -> " in path_part:
+            paths = [p.strip().strip('"') for p in path_part.split(" -> ", 1)]
+        else:
+            paths = [path_part]
+        for rel in paths:
+            if (
+                (state_rel is not None and rel == state_rel)
+                or rel == feature_rel
+                or rel.startswith(f"{feature_rel}/")
+                or rel.startswith(".wtk-deep-review/")
+            ):
+                continue
+            dirty.append(rel)
+    if dirty:
+        raise ValueError(
+            f"uncommitted changes outside {feature_rel}/ must be committed before cleanup: {', '.join(dirty[:5])}"
+        )
+
+
+def _is_git_repo(root: Path) -> bool:
+    probe = subprocess.run(
+        ["git", "rev-parse", "--is-inside-work-tree"],
+        cwd=root, encoding="utf-8", errors="replace", capture_output=True, check=False,
+    )
+    return probe.returncode == 0 and probe.stdout.strip() == "true"
+
+
 def _check_review(root: Path, target: Path, state: Path) -> None:
     state_path = _resolve_state_path(root, state)
     record = json.loads(state_path.read_text(encoding="utf-8"))
@@ -73,15 +114,16 @@ def _check_review(root: Path, target: Path, state: Path) -> None:
     if last.get("verdict") != "SHIP" or type(last.get("n")) is not int or last["n"] < 1:
         raise ValueError("latest Deep Review round must be SHIP")
     ledger = record.get("ledger")
-    if isinstance(ledger, list):
-        blocking = [
-            entry for entry in ledger
-            if isinstance(entry, dict)
-            and str(entry.get("status", "")).lower() == "open"
-            and str(entry.get("severity", "")).lower() in ("critical", "major")
-        ]
-        if blocking:
-            raise ValueError("Deep Review ledger still holds open Critical or Major findings")
+    entries = list(ledger.values()) if isinstance(ledger, dict) else (ledger if isinstance(ledger, list) else [])
+    blocking = [
+        entry for entry in entries
+        if isinstance(entry, dict)
+        and str(entry.get("result_kind", "defect")).lower() != "advisory"
+        and str(entry.get("status", "")).lower() == "open"
+        and str(entry.get("severity", "")).lower() in ("critical", "major")
+    ]
+    if blocking:
+        raise ValueError("Deep Review ledger still holds open Critical or Major findings")
     if not isinstance(head, str) or not re.fullmatch(r"[0-9a-f]{40}(?:[0-9a-f]{24})?", head):
         raise ValueError("Deep Review requires a full reviewed commit hash")
     commit = subprocess.run(
@@ -105,34 +147,7 @@ def _check_review(root: Path, target: Path, state: Path) -> None:
     )
     if result.returncode:
         raise ValueError(result.stderr.strip() or "Deep Review does not cover the current revision")
-    status = subprocess.run(
-        ["git", "-c", "core.quotePath=false", "status", "--porcelain", "--untracked-files=normal"],
-        cwd=root, encoding="utf-8", errors="replace", capture_output=True, check=False,
-    )
-    if status.returncode == 0:
-        state_rel = state_path.relative_to(root).as_posix()
-        dirty = []
-        for line in status.stdout.splitlines():
-            if len(line) < 4:
-                continue
-            path_part = line[3:].strip().strip('"')
-            if " -> " in path_part:
-                paths = [p.strip().strip('"') for p in path_part.split(" -> ", 1)]
-            else:
-                paths = [path_part]
-            for rel in paths:
-                if (
-                    rel == state_rel
-                    or rel == feature_rel
-                    or rel.startswith(f"{feature_rel}/")
-                    or rel.startswith(".wtk-deep-review/")
-                ):
-                    continue
-                dirty.append(rel)
-        if dirty:
-            raise ValueError(
-                f"uncommitted changes outside {feature_rel}/ must be committed and covered by Deep Review: {', '.join(dirty[:5])}"
-            )
+    _check_clean_worktree(root, target, state_path)
 
 
 def close_feature(
@@ -174,6 +189,8 @@ def close_feature(
             raise ValueError(f"Deep Review state exists ({rel}); pass --review-state instead of --no-review-on-demand")
         if not _review_policy_on_demand(root):
             raise ValueError("--no-review-on-demand requires `deep review: on demand` in AGENTS.md")
+        if _is_git_repo(root):
+            _check_clean_worktree(root, target)
     else:
         raise ValueError(
             "--review-state is required before cleanup (pass --no-review-on-demand only under `deep review: on demand` when no review ran)"

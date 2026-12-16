@@ -160,8 +160,16 @@ class WtkLifecycleTests(unittest.TestCase):
             git("commit", "-qm", "move into feature")
             close("Deep Review does not cover")
             reviewed["head"] = git("rev-parse", "HEAD")
-            state.write_text(json.dumps({"rounds": [reviewed], "ledger": [{"status": "open", "severity": "major"}]}))
+            # Real render_review.py dict-keyed ledger: open Major defect blocks; open Major advisory does not.
+            state.write_text(json.dumps({
+                "rounds": [reviewed],
+                "ledger": {"fp-1": {"status": "open", "severity": "major", "result_kind": "defect"}},
+            }))
             close("open Critical or Major")
+            state.write_text(json.dumps({
+                "rounds": [reviewed],
+                "ledger": {"fp-2": {"status": "open", "severity": "major", "result_kind": "advisory"}},
+            }))
             with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as external:
                 external.write(json.dumps({"rounds": [reviewed]}))
                 external_path = Path(external.name)
@@ -176,13 +184,53 @@ class WtkLifecycleTests(unittest.TestCase):
                 self.assertEqual(tree_state(target), before)
             finally:
                 external_path.unlink(missing_ok=True)
-            state.write_text(json.dumps({"rounds": [reviewed]}))
             (root / "dirty.txt").write_text("uncommitted", encoding="utf-8")
             close("uncommitted changes outside")
             (root / "dirty.txt").unlink()
             (target / "notes.md").write_text("transient")
             git("commit", "-qam", "feature-only update")
             close()
+
+    def test_untracked_specs_feature_dir_passes_and_on_demand_checks_dirty_tree(self) -> None:
+        module = load_module()
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+
+            def git(*args):
+                return subprocess.check_output(
+                    ["git", "-c", "user.name=fixture", "-c", "user.email=test@example.com",
+                     "-c", "commit.gpgsign=false", *args], cwd=root, text=True,
+                ).strip()
+
+            git("init", "-q")
+            (root / "AGENTS.md").write_text("## wtk-settings\n\n- deep review: on demand\n", encoding="utf-8")
+            (root / "app.py").write_text("x = 1\n", encoding="utf-8")
+            git("add", ".")
+            git("commit", "-qm", "initial")
+            head = git("rev-parse", "HEAD")
+
+            # Create .specs/ entirely untracked (no files under .specs/ tracked yet).
+            target = make_feature(root)
+            for name, field in (("verification.md", "verified_sha"), ("proofs.md", "**HEAD**")):
+                path = target / name
+                path.write_text(re.sub(rf"(?m)^{re.escape(field)}: .*", f"{field}: {head}", path.read_text()))
+            # Uncommitted change outside .specs/ must fail even under --no-review-on-demand.
+            (root / "app.py").write_text("x = 2\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "uncommitted changes outside"):
+                module.close_feature(root, "fixture", promoted=True, no_review_on_demand=True)
+            (root / "app.py").write_text("x = 1\n", encoding="utf-8")
+            # Untracked validator/feature files under .specs/features/fixture/ must NOT false-positive;
+            # commit the test-scaffolded validator under .agents/ so only .specs/features/fixture/ is untracked.
+            git("add", ".agents")
+            git("commit", "-qm", "add validator")
+            head = git("rev-parse", "HEAD")
+            for name, field in (("verification.md", "verified_sha"), ("proofs.md", "**HEAD**")):
+                path = target / name
+                path.write_text(re.sub(rf"(?m)^{re.escape(field)}: .*", f"{field}: {head}", path.read_text()))
+            state = root / "state.json"
+            state.write_text(json.dumps({"rounds": [{"head": head, "verdict": "SHIP", "n": 1}], "ledger": {}}))
+            module.close_feature(root, "fixture", promoted=True, review_state=Path("state.json"))
+            self.assertFalse(target.exists())
 
     def test_cleanup_refuses_unsafe_states(self) -> None:
         module = load_module()

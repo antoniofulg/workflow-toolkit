@@ -321,9 +321,10 @@ class ValidatorTest(unittest.TestCase):
         self.assertEqual((defined.returncode, warnings(defined)), (0, []), defined.stdout)
 
     def test_validator_handles_ratio_claims_markdown_links_section_order_and_notation(self) -> None:
-        # "2 of 3 slices clear" must read 2, not 3.
-        ratio = run(rep(FIXTURE, "2 slices clear", "2 of 3 slices clear"))
-        self.assert_clean(ratio)
+        # Ratio claims ("2 of 3", "2/3", "2 out of 3") must read 2, not 3.
+        for claim in ("2 of 3 slices clear", "2/3 slices clear", "2 out of 3 slices clear"):
+            with self.subTest(claim=claim):
+                self.assert_clean(run(rep(FIXTURE, "2 slices clear", claim)))
 
         # Markdown links in Key decisions "Slices it affects" must resolve cleanly.
         linked = run(rep(FIXTURE, "| D1 | Invoice numbering | Invoice, Payment |",

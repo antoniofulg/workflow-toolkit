@@ -9,11 +9,16 @@ const HEADINGS: Record<KnowledgeFinding["kind"], string> = {
   gap: "gap — durable knowledge in .specs/ that no concept has harvested yet",
 };
 
-const rawArg = process.argv[2];
-if (rawArg === "-h" || rawArg === "--help") {
+const cliArgs = process.argv.slice(2);
+if (cliArgs.length === 1 && (cliArgs[0] === "-h" || cliArgs[0] === "--help")) {
   console.log("Usage: bun .agents/skills/wtk-knowledge-check/scripts/cli.ts [root-directory]");
   process.exit(0);
 }
+if (cliArgs.length > 1) {
+  console.error(`knowledge: unexpected extra arguments: ${cliArgs.slice(1).join(" ")}`);
+  process.exit(2);
+}
+const rawArg = cliArgs[0];
 if (rawArg && rawArg.startsWith("-")) {
   console.error(`knowledge: unknown option '${rawArg}' (pass a project root directory or --help)`);
   process.exit(2);

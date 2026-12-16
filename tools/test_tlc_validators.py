@@ -317,6 +317,14 @@ class WorkflowValidatorTests(unittest.TestCase):
                 False,
                 "`## Landing` holds a one-way door",
             ),
+            "subheading door inside landing": (
+                lambda s: s.replace(
+                    "- Nothing else in this change is hard to reverse",
+                    "- None at API level\n\n### Schema doors\n\n- Add non-null column `tier`",
+                ),
+                False,
+                "`## Landing` holds a one-way door",
+            ),
             "declined blocker": (
                 lambda s: s.replace("| verifier | applied |", "| verifier | declined - out of scope |"),
                 False,
@@ -333,6 +341,18 @@ class WorkflowValidatorTests(unittest.TestCase):
                 result = self._proceed_plan(Path(raw), doors=doors, edit=change)
                 self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
                 self.assertIn(fragment, result.stdout)
+
+        # Applied rows whose Changed cell mentions "declined" or "question" must not false-positive.
+        with tempfile.TemporaryDirectory() as raw:
+            result = self._proceed_plan(
+                Path(raw),
+                doors=False,
+                edit=lambda s: s.replace(
+                    "| B-001 replayed delivery has no response code | verifier | applied | Surface, Landing door 4 |",
+                    "| B-001 retry on declined card | verifier | applied | Surface (declined card flow, FAQ question copy) |",
+                ),
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_checks_only_proceed_needs_no_plan_review(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
@@ -933,15 +953,20 @@ class WorkflowValidatorTests(unittest.TestCase):
             "Proof: `printf '\u2139 tests 1\\n\u2139 pass 0\\n\u2139 todo 1\\n'`\n\n"
             "**C3** - pytest standalone only skipped (AC 3)\n"
             "Proof: `printf '1 skipped in 0.01s\\n'`\n\n"
-            "**C4** - non-test green command (AC 4)\n"
+            "**C4** - unittest standalone all skipped (AC 4)\n"
+            "Proof: `printf 'Ran 2 tests in 0.001s\\n\\nOK (skipped=2)\\n'`\n\n"
+            "**C5** - unittest standalone 1 pass + 1 skip (AC 5)\n"
+            "Proof: `printf 'Ran 2 tests in 0.001s\\n\\nOK (skipped=1)\\n'`\n\n"
+            "**C6** - non-test green command (AC 6)\n"
             "Proof: `true`\n"
         )
         result, report = self._proof_run(checks)
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         self.assertIn("| C1: ", report)
         self.assertIn("| no test ran | exit 0 (only skipped/todo or 0 tests ran) |", report)
-        self.assertIn("| C4: true | pass | exit 0 |", report)
-        self.assertIn("**Result**: 1 pass, 3 fail", report)
+        self.assertIn("| C5: printf 'Ran 2 tests in 0.001s\\n\\nOK (skipped=1)\\n' | pass | exit 0 |", report)
+        self.assertIn("| C6: true | pass | exit 0 |", report)
+        self.assertIn("**Result**: 2 pass, 4 fail", report)
 
     def test_git_calls_decode_as_utf8(self) -> None:
         scripts = {
@@ -1406,12 +1431,14 @@ class CommitContractTests(unittest.TestCase):
                     self.assertNotIn("conventionalcommits.org", result.stdout)
 
     def test_commit_allows_human_coauthor_trailer(self) -> None:
-        with tempfile.TemporaryDirectory() as raw:
-            result = self._commit(
-                Path(raw),
-                "feat(wtk): add lean router\n\nCo-Authored-By: Jane Doe <jane@company.com>",
-            )
-            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        for trailer in (
+            "Co-Authored-By: Jane Doe <jane@company.com>",
+            "Co-Authored-By: Jane Doe <jane@acme.ai>",
+            "Co-Authored-By: Devin Smith <devin@company.com>",
+        ):
+            with self.subTest(trailer=trailer), tempfile.TemporaryDirectory() as raw:
+                result = self._commit(Path(raw), f"feat(wtk): add lean router\n\n{trailer}")
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_commit_accepts_trailer_words_mid_line(self) -> None:
         body = "Thanks to Ada, see Co-Authored-By: in the notes.\nRenamed from Made-with: tooling."

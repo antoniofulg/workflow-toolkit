@@ -80,6 +80,11 @@ describe("bun run knowledge", () => {
     expect(badFlag.stderr).toContain("unknown option");
     expect(badFlag.stdout).not.toContain("conformant");
 
+    const trailingFlag = runKnowledgeScript(".", "--unknown-flag");
+    expect(trailingFlag.status).toBe(2);
+    expect(trailingFlag.stderr).toContain("unexpected extra arguments");
+    expect(trailingFlag.stdout).not.toContain("conformant");
+
     const help = runKnowledgeScript("--help");
     expect(help.status).toBe(0);
     expect(help.stdout).toContain("Usage:");
