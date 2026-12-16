@@ -22,10 +22,12 @@ Apply [project requirements](../../wtk/references/project-requirements.md) befor
 including for checks-only features. Carry source-backed landings and gap dispositions from the
 plan and reconcile omissions. Check the plan reviewer's `# Evidence` and dispositions against the
 [criteria review](../../wtk/references/project-requirements.md#review-criteria-before-dependent-feature-build).
-Reuse complete, unchanged coverage; a receipt alone is not evidence. Have the reviewer recheck
-affected criteria after changes. For checks-only work or absent coverage, obtain a fresh criteria review
-before dependent build, handing the reviewer `request.md`, not a paraphrase. This is not another
-architecture round.
+Reuse plan-review criteria coverage only for unchanged `plan.md` criteria when `# Evidence`
+explicitly names the reviewed scope, `request.md`, independently discovered sources, and unresolved
+gaps; a receipt alone is not evidence. When `plan.md` changed after review, `checks.md` introduces
+new derivations or exceptions, or for checks-only work, obtain a fresh criteria review over the
+affected `checks.md` contract before dependent build, handing the reviewer `request.md`, not a
+paraphrase. This checks criteria coverage without repeating the architecture round.
 With no plan, keep `## Intent` and the
 [`## Approval` receipt](../../wtk/references/construction-constraints.md#native-feature-approval)
 in this file.
