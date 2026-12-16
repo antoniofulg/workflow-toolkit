@@ -59,9 +59,9 @@ when a feature snapshot is required. Delegation follows
 
 **Modular closeout.** Modular work carries `.tasks/<name>.md`, `.checks/<feature>.md` and the
 Verifier's `.checks/<feature>.verified.md`. Confirm that report's verdict passes with every check
-proven, promote and commit durable facts, recheck affected evidence, and pass the Deep Review gate
-on that committed revision before removing any working files under the project's tracking convention;
-`close_feature.py` applies only to Lean feature directories.
+proven, promote and commit durable facts, then apply step 3, the Deep Review gate included, to
+its scope on that committed revision before removing any working files under the project's tracking
+convention; `close_feature.py` applies only to Lean feature directories.
 
 ## Deep Review gate
 

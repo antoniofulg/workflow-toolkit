@@ -556,10 +556,11 @@ A plan with nothing for the user to decide is built without a stop only under th
 [`## Approval` receipt](../../wtk/references/construction-constraints.md#native-feature-approval).
 Record that receipt and continue to Checks. Never bypass a planning-only request or explicit approval gate.
 
-Otherwise stop for the user. Present the plan with the review's disposition table and each `question` finding.
-Highlight `Flow`, `Impact`, `Landing` alternatives and changes to existing data or consumed interfaces.
-Answers to questions are not the approval: the revised plan is presented again; an answer is
-never recorded as the receipt's `Decision`. Record actual approval in the receiving turn.
+Otherwise stop for the user. Present the plan with the review's disposition table and each `question` finding,
+and never prefill a user decision while drafting. Highlight `Flow`, `Impact`, `Landing` alternatives and
+changes to existing data or consumed interfaces. Answers to questions are not the approval: they change
+the plan, so write them in; the revised plan is presented again, and an answer is never recorded as the
+receipt's `Decision`. Record actual approval in the receiving turn.
 
 When `validate_checks.py` refuses a plan that already holds `## Approval` for its missing review,
 run `wtk-plan-review`, present the revised plan with its disposition table, and replace

@@ -1,3 +1,4 @@
+import { existsSync, statSync } from "node:fs";
 import { checkKnowledge, type KnowledgeFinding } from "./check.js";
 
 const HEADINGS: Record<KnowledgeFinding["kind"], string> = {
@@ -8,7 +9,21 @@ const HEADINGS: Record<KnowledgeFinding["kind"], string> = {
   gap: "gap — durable knowledge in .specs/ that no concept has harvested yet",
 };
 
-const rootDirectory = process.argv[2] ?? process.cwd();
+const rawArg = process.argv[2];
+if (rawArg === "-h" || rawArg === "--help") {
+  console.log("Usage: bun .agents/skills/wtk-knowledge-check/scripts/cli.ts [root-directory]");
+  process.exit(0);
+}
+if (rawArg && rawArg.startsWith("-")) {
+  console.error(`knowledge: unknown option '${rawArg}' (pass a project root directory or --help)`);
+  process.exit(2);
+}
+
+const rootDirectory = rawArg ?? process.cwd();
+if (!existsSync(rootDirectory) || !statSync(rootDirectory).isDirectory()) {
+  console.error(`knowledge: root directory does not exist: ${rootDirectory}`);
+  process.exit(2);
+}
 const findings = checkKnowledge(rootDirectory);
 
 if (findings.length === 0) {

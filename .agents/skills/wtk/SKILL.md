@@ -26,7 +26,8 @@ execution for a question, assessment or artifact-only request.
 | Decided feature | `wtk-lean` for Plan, Checks, Build and Verify. |
 
 A diagnosis with no unresolved product or architecture choice stays direct; do not
-route to discovery merely because the cause is unknown.
+route to discovery merely because the cause is unknown. A diagnosis-only request reports findings
+without editing files.
 
 Route "peer review the plan" to `wtk-plan-review`, not implementation review. Route "review in depth"
 to `wtk-deep-review`, "check reuse" to `wtk-reuse-review`, "walk QA" to `wtk-qa`, "ship it" to
@@ -42,7 +43,7 @@ a new session resolves its own applicable sources.
 | --- | --- |
 | Propose, dispatch or resume delegated work | [Agent selection](references/agent-selection.md) |
 | Plan, implement, refactor, or review code | [Code reuse and ownership](references/code-reuse.md) |
-| Security surface or abuse case | [Security boundary](references/security.md) |
+| Security surface, abuse case, or untrusted external input | [Security boundary](references/security.md) |
 | Screen, interaction, or visual reference | [UI/UX surface map](references/ui-ux.md) and [front-end organization](references/frontend.md) |
 | Domain boundary or dependency direction | [Modeling](references/modeling.md) |
 | Add or change a public surface — route, CLI verb, config key, export | [Public surface contract](references/dx.md) |
