@@ -18,8 +18,9 @@ What it checks:
   ERROR  - header does not match  type(scope)!: description
   ERROR  - type is not one of the allowed Conventional Commits types (`chore` is not one)
   ERROR  - description is empty, starts uppercase, or ends with a period
-  ERROR  - a line after the header starts with `Co-Authored-By` or `Made-with` and a colon, in any
-           letter case (an agent trailer), unless --allow-trailers
+  ERROR  - a line after the header is an AI/agent attribution trailer (`Made-with:`, `Generated-by:`,
+           `Assisted-by:`, or a `Co-Authored-By:` naming an AI/bot), unless --allow-trailers. Human
+           `Co-Authored-By:` trailers are allowed.
   WARN   - header longer than 72 characters
 
 After a passing message it prints, for each feature under `<root>/.specs/features/` that has a
@@ -44,7 +45,18 @@ import sys
 # Keep in step with the Types table in wtk/references/git.md.
 TYPES = ["feat", "fix", "refactor", "perf", "docs", "test", "build", "ci"]
 HEADER_RE = re.compile(r"^(?P<type>\w+)(?:\((?P<scope>[^)]+)\))?(?P<bang>!)?: (?P<desc>.+)$")
-TRAILER_RE = re.compile(r"^\s*(?:Co-Authored-By|Made-with)\s*:", re.IGNORECASE)
+AGENT_TRAILER_RE = re.compile(r"^\s*(?:Made-with|Generated-by|Assisted-by)\s*:", re.IGNORECASE)
+COAUTHOR_RE = re.compile(r"^\s*Co-Authored-By\s*:\s*(.*)$", re.IGNORECASE)
+AGENT_IDENTITY_RE = re.compile(
+    r"\[bot\]|\bbot\b|"
+    r"noreply@(?:anthropic|openai|cursor|google|github)\.|"
+    r"\b(?:anthropic|openai|codex|copilot|cursoragent|cursor|antigravity|aider|windsurf|"
+    r"tabnine|chatgpt|gpt-\d+|amazon\s*q)\b|"
+    r"\bclaude\s+(?:code|ai|opus|sonnet|haiku)\b|"
+    r"\bgemini\s+(?:cli|code|pro|flash|ultra|\d)\b|"
+    r"\b(?:ai|llm)\s+(?:agent|assistant|coder|bot)\b",
+    re.IGNORECASE,
+)
 UNTRACKED_SHOWN = 8
 CAPTURE_RE = re.compile(r"`([^`\s]+\.(?:png|jpe?g|webp|gif))`", re.IGNORECASE)
 
@@ -77,7 +89,8 @@ def check(message, allow_trailers=False):
     header = lines[0].rstrip()
     if not allow_trailers:
         for ln in lines[1:]:
-            if TRAILER_RE.match(ln):
+            coauthor = COAUTHOR_RE.match(ln)
+            if AGENT_TRAILER_RE.match(ln) or (coauthor and AGENT_IDENTITY_RE.search(coauthor[1])):
                 errors.append(f"agent trailer '{ln.strip()}' - drop it, or pass --allow-trailers when the repo asks for one")
     if len(header) > 72:
         warnings.append(f"header is {len(header)} chars (>72): {header[:60]}...")
@@ -170,7 +183,7 @@ def main(argv=None):
     p.add_argument("--message", default=None, help="the commit message as a string")
     p.add_argument("--root", default=".", help="project root that contains .specs/ (default: current dir)")
     p.add_argument("--allow-trailers", action="store_true",
-                   help="accept Co-Authored-By and Made-with trailers, for a repository that asks for them")
+                   help="accept AI/agent trailers (Co-Authored-By, Made-with, Generated-by, Assisted-by), for a repository that asks for them")
     args = p.parse_args(argv)
 
     message = read_message(args)
@@ -184,7 +197,9 @@ def main(argv=None):
     for e in errors:
         print(f"  ERROR {e}")
     if errors:
-        print("\ncheck_commit: FAIL - see https://www.conventionalcommits.org/en/v1.0.0/")
+        non_trailer = any(not e.startswith("agent trailer ") for e in errors)
+        suffix = " - see https://www.conventionalcommits.org/en/v1.0.0/" if non_trailer else ""
+        print(f"\ncheck_commit: FAIL{suffix}")
         return 1
     print("check_commit: OK")
     for line in owed(args.root) + untracked(args.root):

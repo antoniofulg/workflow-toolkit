@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mechanical checks for a tlc-discover design document.
+"""Mechanical checks for a wtk-discover design document.
 
 Usage: python3 validate_design.py <path-to-design.md>
 
@@ -51,7 +51,7 @@ NOTHING = ("nothing", "nada", "none", "—", "-")
 DECLINED = ("declined", "recusad", "declinad")
 GO_LIVE = ("go-live", "go live", "release", "lançamento", "lancamento")
 # codes that look like identifiers but are common notation, not references
-NOT_IDS = re.compile(r"^(?:D\d+|Q[1-4]|H[1-6]|V\d+|UTF-?\d+|SHA-?\d+|ISO-?\d+|HTTP-?\d+|TLS-?\d+|OAUTH-?\d+|ES\d+|S3|EC2|K8S|I18N|L10N|X509|B2B|B2C|E2E|U\d+)$")
+NOT_IDS = re.compile(r"^(?:D\d+|Q[1-4]|H[1-6]|P[0-4]|G[1-4]|L[1-4]|T[0-2]|V\d+|WCAG-?\d*|A11Y|UTF-?\d+|SHA-?\d+|ISO-?\d+|HTTP-?\d+|TLS-?\d+|OAUTH-?\d+|ES\d+|S3|EC2|K8S|I18N|L10N|X509|B2B|B2C|E2E|U\d+)$")
 
 
 def slug(text):
@@ -158,6 +158,11 @@ def main(path):
         for canon in required:
             if not find(canon, 2):
                 err("required section missing: %s" % H[canon][0].title())
+        present = [(find(c, 2), c) for c in required if find(c, 2) is not None]
+        for (prev_ln, prev_c), (cur_ln, cur_c) in zip(present, present[1:]):
+            if cur_ln < prev_ln:
+                err("section '%s' appears before '%s' (fixed order violated)"
+                    % (H[cur_c][0].title(), H[prev_c][0].title()), cur_ln)
 
     # ---- placeholders, N/A, anchors --------------------------------------
     for ln, line in prose:
@@ -188,7 +193,8 @@ def main(path):
         for ln, line in body(span):
             if line.startswith("|") and re.match(r"\|\s*D\d+\s*\|", line):
                 c = cells(line)
-                dec_index[c[0]] = {s.strip().lower() for s in c[2].split(",")} if len(c) > 2 else set()
+                raw_slices = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", c[2]) if len(c) > 2 else ""
+                dec_index[c[0]] = {s.strip().lower() for s in raw_slices.split(",") if s.strip()}
                 dec_names[c[0]] = c[1] if len(c) > 1 else ""
         for code in dec_index:
             if code not in dec_sections:
@@ -320,8 +326,12 @@ def main(path):
         m = ready.search(line)
         if m and slices:
             n_clear = sum(1 for i in slices.values() if i["status"].lower().startswith(CLEAR))
-            claim = re.search(r"(\d+)\s+(?:\w+\s+)?(?:%s)" % "|".join(CLEAR + ("claras", "claros")),
-                              m.group(1).lower())
+            clear_words = "|".join(CLEAR + ("claras", "claros"))
+            text_val = m.group(1).lower()
+            claim = (
+                re.search(r"(\d+)\s*(?:/|\b(?:out\s+of|of|de)\b)\s*\d+\s+(?:\w+\s+)?(?:%s)" % clear_words, text_val)
+                or re.search(r"(\d+)\s+(?:\w+\s+)?(?:%s)" % clear_words, text_val)
+            )
             n_exact = sum(1 for i in slices.values() if i["status"].strip().lower() in CLEAR)
             if claim and int(claim.group(1)) not in (n_clear, n_exact):
                 err("header says %s clear slices; the slice headers show %d"

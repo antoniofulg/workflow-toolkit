@@ -3,7 +3,7 @@ name: wtk-ship
 description: Ship a proven feature through verification, local gates, lifecycle closeout, and authorized branch delivery. Use when asked to ship a proven feature; not unverified work, deploys or releases.
 argument-hint: "[the work, in your own words]"
 metadata:
-  version: '7.0.0'
+  version: '7.1.0'
 ---
 
 # Workflow Toolkit Ship
@@ -41,24 +41,27 @@ when a feature snapshot is required. Delegation follows
 
 1. Confirm the feature's verification report passes the profile recorded in `checks.md` by running
    `.agents/skills/wtk-lean/scripts/validate_verification.py <feature>`.
-2. Apply incremental impact selection from `.agents/skills/wtk/references/validation.md`, including merges from main.
+2. Promote durable decisions, lessons, product promises, architecture rules, and QA evidence to
+   their owning stores, and commit the promotions. Promotion is semantic work; do not invent an
+   automatic knowledge merger. Recheck any verification inputs invalidated by those commits before
+   proceeding (under the `ui` profile, `screens.md` must match the committed `HEAD`).
+3. Apply incremental impact selection from `.agents/skills/wtk/references/validation.md`, including merges from main.
    Run invalidated proofs and reuse valid evidence; a full gate needs that reference's trigger or an
    explicit human request. Run selected `wtk-deep-review`, security, UI and QA procedures only for
-   their affected scope, then pass the [Deep Review gate](#deep-review-gate).
-3. Promote durable decisions, lessons, product promises, architecture rules, and QA evidence to
-   their owning stores. Promotion is semantic work; do not invent an automatic knowledge merger.
-4. Commit promotions and recheck any changed inputs before deletion. When the Deep Review gate
-   applies, use `python3 .agents/skills/wtk-ship/scripts/close_feature.py <feature> --promoted --review-state .wtk-deep-review/<target>/state.json`
-   with the actual feature review output. Omit `--review-state` only under `deep review: on demand`
-   when review never ran. The coordinator selects policy and confirms review scope; the helper checks the
-   supplied last round against Git, validates verification and requires promotion confirmation.
+   their affected scope, then pass the [Deep Review gate](#deep-review-gate) on the committed revision
+   carrying any promotions.
+4. Confirm a clean working tree outside `.specs/features/<feature>/`, then run
+   `python3 .agents/skills/wtk-ship/scripts/close_feature.py <feature> --promoted --review-state .wtk-deep-review/<target>/state.json`
+   with the actual feature review output. Pass `--no-review-on-demand` instead of `--review-state`
+   only when `AGENTS.md` declares `deep review: on demand` and no Deep Review state exists. The
+   helper fails closed without one of those flags, checks the supplied last round against Git and
+   working-tree cleanliness, validates verification and requires promotion confirmation.
 
 **Modular closeout.** Modular work carries `.tasks/<name>.md`, `.checks/<feature>.md` and the
 Verifier's `.checks/<feature>.verified.md`. Confirm that report's verdict passes with every check
-proven, then apply steps 2 and 3, the Deep Review gate included, to its scope. Commit promotions,
-recheck affected evidence and pass the gate on that revision before removing any working files
-under the project's tracking convention;
-`close_feature.py` applies only to Lean feature directories.
+proven, promote and commit durable facts, then apply step 3, the Deep Review gate included, to
+its scope on that committed revision before removing any working files under the project's tracking
+convention; `close_feature.py` applies only to Lean feature directories.
 
 ## Deep Review gate
 

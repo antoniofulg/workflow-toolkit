@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import importlib.util
 import re
 import subprocess
@@ -15,7 +14,6 @@ ROOT = Path(__file__).resolve().parents[1]
 DISCOVER = ROOT / ".agents/skills/wtk-discover"
 SCRIPT = DISCOVER / "scripts/validate_design.py"
 FIXTURE = (DISCOVER / "scripts/fixtures/design.md").read_text(encoding="utf-8")
-UPSTREAM_SHA256 = "d81f94e75eaa38aace818a4611e6cf42698c6a2e30869cb0ea2088028882cdbe"
 
 SECTIONS = {
     "Summary": "summary",
@@ -322,8 +320,31 @@ class ValidatorTest(unittest.TestCase):
         defined = run(rep(FIXTURE, "\n**Unchanged**", "\nThe roadmap item ZZ-77: the payment request.\n\n**Unchanged**"))
         self.assertEqual((defined.returncode, warnings(defined)), (0, []), defined.stdout)
 
-    def test_validator_is_upstream_byte_for_byte(self) -> None:
-        self.assertEqual(hashlib.sha256(SCRIPT.read_bytes()).hexdigest(), UPSTREAM_SHA256)
+    def test_validator_handles_ratio_claims_markdown_links_section_order_and_notation(self) -> None:
+        # Ratio claims ("2 of 3", "2/3", "2 out of 3") must read 2, not 3.
+        for claim in ("2 of 3 slices clear", "2/3 slices clear", "2 out of 3 slices clear"):
+            with self.subTest(claim=claim):
+                self.assert_clean(run(rep(FIXTURE, "2 slices clear", claim)))
+
+        # Markdown links in Key decisions "Slices it affects" must resolve cleanly.
+        linked = run(rep(FIXTURE, "| D1 | Invoice numbering | Invoice, Payment |",
+                         "| D1 | Invoice numbering | [Invoice](#invoice), [Payment](#payment) |"))
+        self.assert_clean(linked)
+
+        # Common engineering notation (P0, WCAG2) must not trigger undefined-code warnings.
+        notation = run(rep(FIXTURE, "\n**Unchanged**", "\nPriority P0 must meet WCAG2 targets.\n\n**Unchanged**"))
+        self.assertEqual((notation.returncode, warnings(notation)), (0, []), notation.stdout)
+
+        # Required sections appearing out of canonical order must fail.
+        summary_idx = FIXTURE.index("## Summary\n")
+        slices_idx = FIXTURE.index("## Slices\n")
+        refs_idx = FIXTURE.index("## References\n")
+        reordered = FIXTURE[:summary_idx] + FIXTURE[slices_idx:refs_idx] + FIXTURE[summary_idx:slices_idx] + FIXTURE[refs_idx:]
+        self.assert_error(run(reordered), "fixed order violated")
+
+        # Portuguese headings table must include "Ready to plan? | Pronto para planejar?".
+        fmt = (DISCOVER / "references/document-format.md").read_text(encoding="utf-8")
+        self.assertIn("| Ready to plan? | Pronto para planejar? |", fmt)
 
 
 class TemplateTest(unittest.TestCase):

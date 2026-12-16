@@ -56,7 +56,10 @@ For code changes under every profile, apply [reuse review](../../wtk-reuse-revie
 within this verification pass and include its findings and coverage limits in the existing report.
 
 Under every profile, apply the shared [verify core](../../wtk/references/verify-core.md): approval, evidence or zero,
-visual evidence, the swept re-read and fault injection. The steps below link each where it runs.
+visual evidence, the swept re-read and fault injection. For plans carrying `## Plan review`, confirm
+the receipt records a fresh non-author review, that applied/declined dispositions match the built
+plan, and that any `Decision: proceed` hid no `question`, declined blocker, or `Landing` door. The
+steps below link each where it runs.
 
 `checks.md` carries a `Profile:` line, and `standard` is the default. Step 1 runs under `ui`. The
 `Coverage` recompute and the `Test policy` verdicts run under `standard` and `ui`; fault

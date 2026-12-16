@@ -1,5 +1,9 @@
 # Update log
 
+## 2026-12-16
+
+* **Lint**: Updated [Upstream adoption](/decisions/upstream-adoption.md) after replacing the byte-for-byte `validate_design.py` hash pin with behavioral regression tests to fix verified edge-case bugs; refreshed `last_modified` dates and approval-stop details in [Artifact ownership](/design/artifact-ownership.md) and [Workflow Toolkit contract](/decisions/workflow-toolkit-contract.md).
+
 ## 2026-12-15
 
 * **Ingestion**: Recorded [Workflow optimization priorities](/decisions/workflow-optimization-priorities.md) and the limits of the 6.7.0 and 7.0.0 comparison.

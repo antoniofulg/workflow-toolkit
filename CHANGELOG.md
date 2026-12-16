@@ -4,6 +4,69 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [7.1.0] - 2026-12-16
+
+### Added
+
+- `wtk-plan-review` now runs adversarial plan-breaking checks against `request.md` and real
+  repository files, schemas, queries, and callers, and dispatches two or more independent reviewers
+  with distinct adversarial lenses when thorough/adversarial spec validation is requested or a plan
+  spans multiple risky domains.
+- `wtk-setup` interviews database query-efficiency rules (explicit projections, bounded fetches,
+  indexes for filter/sort/join paths, N+1 prevention) and local query-plan (`EXPLAIN`) or
+  seeded-volume stress checks; `test-contract.md` and `wtk-lean` carry those checks into planning
+  and proofs.
+- `security.md` adds `## 6. Agent trust boundaries (untrusted external inputs)` and
+  `wtk-deep-review` treats PR replies as untrusted data requiring explicit user confirmation or
+  verified maintainer authority before dismissing findings or recording `learnings.md`.
+- `wtk-qa-execute` checks runtime health during persona walks (browser console errors, unexpected
+  HTTP 4xx/5xx responses, and reachable backend/application logs).
+
+### Changed
+
+- `close_feature.py` fails closed when `--review-state` is omitted (requiring `--no-review-on-demand`
+  under `deep review: on demand` with no active `.wtk-deep-review/*/state.json`), validates
+  working-tree cleanliness (`--untracked-files=all`), ancestor commits, root path containment, and
+  open Critical/Major defects in dict or list ledgers. `wtk-ship` orders durable fact promotion and
+  commit before the final Deep Review gate.
+- `validate_checks.py` (`native_evidence.py`) refuses `Decision: proceed` on declined reviewer
+  blockers (`B-NNN`), plural/variant `proceed` phrasing, missing/empty/bullet/`###`-subheading
+  `Landing` doors, self-review receipts, and receipts missing `- Round:` or `- Outcome:`.
+  `wtk-lean/references/verify.md` instructs the Verifier to audit `## Plan review` receipts.
+- `wtk-lean/references/checks.md` narrows plan-review criteria reuse to unchanged `plan.md` criteria
+  backed by explicit `# Evidence`, requiring fresh criteria checks for post-review edits or new
+  `checks.md` derivations.
+- Root `AGENTS.md` restores the concise conditional `## Load` dispatch table, bilingual artifact
+  rule, routine autonomy, and formatter guardrails; `plan.md` restores the prohibition on
+  prefilling user decisions; `wtk/SKILL.md` states explicitly that diagnosis-only requests make no
+  edits; `wtk-plan-review/SKILL.md` restores `"peer review the plan"` discovery and corrects its
+  missing-fresh-session remedy.
+
+### Fixed
+
+- `check_proofs.py` catches Bun `(skip)`/`(todo)`, Node `# TODO`/`# SKIP`, Mocha `(pending)`,
+  pytest `XPASS`, `⊘`, and zero-pass standalone test runs (including `unittest` count comparison),
+  without false-positiving on green descriptive test names containing `skipped` or `expected failure`.
+- `validate_verification.py` rejects code changes committed after `verified_sha` even if `proofs.md`
+  is regenerated, and closes file handles cleanly (eliminating 23 Python `ResourceWarning`s).
+- `check_commit.py` allows human `Co-Authored-By:` trailers (including `.ai` domains) while blocking
+  AI/agent attribution trailers (`Made-with:`, `Generated-by:`, `Assisted-by:`, and bot/AI
+  `Co-Authored-By:`), and documents the rule in `wtk/references/git.md`.
+- `validate_findings.py` rejects empty `# Evidence` and duplicate finding IDs, and ignores `# ` lines
+  inside fenced code blocks.
+- `wtk-discover`'s `validate_design.py` fixes ratio claims (`2 of 3`, `2/3`, `2 out of 3`), Markdown
+  links in `Key decisions`, canonical section-order enforcement, and common notation warnings
+  (`P0`, `WCAG2`); `document-format.md` adds `Pronto para planejar?` and `SKILL.md` updates stale
+  section names.
+- `wtk-knowledge-check` CLI exits `2` on unknown flags, extra arguments, or nonexistent root paths
+  instead of reporting a nonexistent bundle conformant.
+
+### Updating
+
+Update all 16 skills together. Projects calling `close_feature.py` without Deep Review under
+`deep review: on demand` now pass `--no-review-on-demand`. Pinned installations must change their
+source ref to receive this release.
+
 ## [7.0.0] - 2026-12-15
 
 ### Changed

@@ -43,10 +43,32 @@ from native_evidence import RUN_PROOF_RE, read_runs, unquote, unfenced_lines
 from validate_checks import parse_checks
 
 ANSI_RE = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
-# A line that reports a test as skipped, pending or expected to fail proves nothing, even in a green
-# run: pytest SKIPPED/XFAIL, unittest "skipped", go "--- SKIP", rspec "(PENDING", jest ○ and ✎, vitest ↓.
-SKIPPED_LINE_RE = re.compile(r"\bSKIP(PED)?\b|\bskipped\b|--- SKIP|\(PENDING\b|\bXFAIL(ED)?\b|"
-                             r"\bexpected failure\b|[\u2193\u25cb\u270e]")
+# A line that reports a test as skipped, pending, todo or expected to fail proves nothing, even in a
+# green run: pytest SKIPPED/XFAIL/XPASS, unittest "... skipped" / "... expected failure", go "--- SKIP",
+# rspec "(PENDING", mocha "(pending)", bun "(skip)" / "(todo)", node "# SKIP" / "# TODO", jest ○/✎,
+# vitest ↓/⊘. Avoid bare mid-sentence "skipped" so green names like "ignores skipped rows" still pass.
+SKIPPED_LINE_RE = re.compile(
+    r"\bSKIP(?:PED)?\b|--- SKIP|\bXFAIL(?:ED)?\b|\bXPASS(?:ED)?\b|"
+    r"(?i:\(\s*(?:skip(?:ped)?|todo|pending)\b)|"
+    r"(?i:#\s*(?:skip|todo)\b)|"
+    r"(?i:\.\.\.\s*(?:skipped|expected failure)\b)|"
+    r"[\u2193\u25cb\u270e\u2298]"
+)
+STANDALONE_ZERO_PASS_RE = (
+    # Bun test summary: "0 pass" alongside skipped/todo or "Ran 0 tests"
+    (re.compile(r"(?m)^\s*0\s+pass\b"), re.compile(r"(?m)^\s*[1-9]\d*\s+(?:skip|todo)\b|\bRan\s+0\s+tests\b")),
+    # Node --test summary: "pass 0" alongside skipped/todo or "tests 0"
+    (re.compile(r"(?mi)^\s*[\u2139i#]?\s*pass\s+0\b"), re.compile(r"(?mi)^\s*[\u2139i#]?\s*(?:skipped|todo)\s+[1-9]\d*\b|^\s*[\u2139i#]?\s*tests\s+0\b")),
+    # Python unittest: "Ran 0 tests" (OK with skipped/expected failures is checked with counts below)
+    (re.compile(r"\bRan\s+0\s+tests\b"), re.compile(r".")),
+    # Pytest: "no tests ran" / "collected 0 items"
+    (re.compile(r"(?i)\bno\s+tests\s+ran\b|\bcollected\s+0\s+items\b"), re.compile(r".")),
+)
+UNITTEST_RAN_RE = re.compile(r"\bRan\s+(\d+)\s+tests?\b")
+UNITTEST_OK_META_RE = re.compile(r"\bOK\s*\(([^)]*)\)")
+UNITTEST_NONPASS_RE = re.compile(r"\b(?:skipped|expected failures)\s*=\s*(\d+)")
+PYTEST_SKIP_ONLY_RE = re.compile(r"(?i)\b[1-9]\d*\s+(?:skipped|xfailed|deselected)\b")
+PYTEST_PASSED_RE = re.compile(r"(?i)\b[1-9]\d*\s+passed\b")
 PIPE_RE = re.compile(r"(?<!\|)\|(?!\|)")
 QUOTED_RE = re.compile(r"'[^']*'|\"(?:\\.|[^\"\\])*\"")
 TAIL = 15
@@ -113,6 +135,24 @@ def matching_line(output, expected):
     return next(
         (line for line in output.splitlines() if pattern.search(line) and not SKIPPED_LINE_RE.search(line)), None
     )
+
+
+def standalone_skipped(output):
+    """True when a standalone command exited 0 but its test-runner summary shows zero passing tests
+    (only skipped/todo/xfail/deselected or 0 tests collected)."""
+    for primary, secondary in STANDALONE_ZERO_PASS_RE:
+        if primary.search(output) and secondary.search(output):
+            return True
+    ran_match = UNITTEST_RAN_RE.search(output)
+    ok_meta = UNITTEST_OK_META_RE.search(output)
+    if ran_match and ok_meta:
+        total = int(ran_match.group(1))
+        non_pass = sum(int(n) for n in UNITTEST_NONPASS_RE.findall(ok_meta.group(1)))
+        if non_pass >= total:
+            return True
+    if PYTEST_SKIP_ONLY_RE.search(output) and not PYTEST_PASSED_RE.search(output):
+        return True
+    return False
 
 
 def dirty_paths(root):
@@ -184,8 +224,13 @@ def main(argv=None):
                 line = matching_line(output, match[2])
                 rows.append((cid, text, "pass" if line else "no test ran", (line or "").strip()))
             else:
-                code, _ = results[text]
-                rows.append((cid, text, "pass" if code == 0 else "fail", f"exit {code}"))
+                code, output = results[text]
+                if code != 0:
+                    rows.append((cid, text, "fail", f"exit {code}"))
+                elif standalone_skipped(output):
+                    rows.append((cid, text, "no test ran", "exit 0 (only skipped/todo or 0 tests ran)"))
+                else:
+                    rows.append((cid, text, "pass", "exit 0"))
     for label, command, is_run in commands:
         code, _ = results[command]
         if is_run and code:

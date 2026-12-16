@@ -43,12 +43,32 @@ def split_frontmatter(lines: list[str]) -> tuple[dict[str, str], list[str]] | No
     return None
 
 
+def _unfenced_lines(lines: list[str]) -> list[str]:
+    """Return lines with fenced code block interiors blanked so `# comments` inside code do not split sections."""
+    out: list[str] = []
+    fence: str | None = None
+    for line in lines:
+        match = re.match(r"^\s*(`{3,}|~{3,})", line)
+        if fence:
+            if match and match.group(1)[0] == fence[0] and len(match.group(1)) >= len(fence):
+                fence = None
+            out.append("")
+        elif match:
+            fence = match.group(1)
+            out.append("")
+        else:
+            out.append(line)
+    return out
+
+
 def section(body: list[str], heading: str) -> list[str] | None:
-    """Lines under a level-1 heading, up to the next one; None when the heading is absent."""
-    for start, line in enumerate(body):
+    """Lines under a level-1 heading, up to the next unfenced one; None when the heading is absent."""
+    masked = _unfenced_lines(body)
+    for start, line in enumerate(masked):
         if line.rstrip() == heading:
-            rest = body[start + 1:]
-            return rest[:next((i for i, text in enumerate(rest) if text.startswith("# ")), len(rest))]
+            rest_masked = masked[start + 1:]
+            end = next((i for i, text in enumerate(rest_masked) if text.startswith("# ")), len(rest_masked))
+            return body[start + 1:start + 1 + end]
     return None
 
 
@@ -71,15 +91,27 @@ def defects(text: str, round_number: int) -> list[str]:
     for heading in HEADINGS:
         if section(body, heading) is None:
             found.append(f"missing heading: {heading}")
+    evidence_lines = section(body, "# Evidence")
+    if evidence_lines is not None:
+        evidence_text = " ".join(ln.strip() for ln in evidence_lines if ln.strip()).strip("-–—` ")
+        if not evidence_text:
+            found.append("section # Evidence must not be empty")
     blockers = False
     for heading, prefix in ITEM_SECTIONS:
         lines = section(body, heading)
         if lines is None:
             continue
-        items = [line for line in lines if re.match(rf"## {prefix}-\d{{3}} - \S", line)]
+        masked_lines = _unfenced_lines(lines)
+        item_matches = [re.match(rf"## ({prefix}-\d{{3}}) - \S", line) for line in masked_lines]
+        item_ids = [m.group(1) for m in item_matches if m]
         if heading == "# Blockers":
-            blockers = bool(items)
-        if not items and not any(line.strip() == "None." for line in lines):
+            blockers = bool(item_ids)
+        seen_ids: set[str] = set()
+        for item_id in item_ids:
+            if item_id in seen_ids:
+                found.append(f"duplicate item id in {heading}: {item_id}")
+            seen_ids.add(item_id)
+        if not item_ids and not any(line.strip() == "None." for line in masked_lines):
             found.append(f"section {heading} must hold None. or at least one {prefix}-NNN item")
     readiness = front.get("readiness")
     if readiness == "READY" and blockers:

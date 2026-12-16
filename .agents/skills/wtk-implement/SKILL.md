@@ -4,7 +4,7 @@ description: 'Implement approved modular work from a `.tasks` source into a `.ch
 license: CC-BY-4.0
 metadata:
   author: Tech Leads Club - github.com/tech-leads-club
-  version: '7.0.0'
+  version: '7.1.0'
 ---
 
 # TLC Implement

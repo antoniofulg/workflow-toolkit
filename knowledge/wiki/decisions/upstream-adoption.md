@@ -1,7 +1,7 @@
 ---
 type: Decision
 title: Upstream adoption
-description: WTK takes from each upstream only what fits its proof contract — Lean keeps the checks and proofs upstream 3.x removed, Discover copies the upstream validator unchanged, and Deep Review ports single pieces of a diverged fork.
+description: WTK takes from each upstream only what fits its proof contract — Lean keeps the checks and proofs upstream 3.x removed, Discover adapts the 0.10.0 validator locally with behavioral regression tests, and Deep Review ports single pieces of a diverged fork.
 tags: [upstream, lean, discover, deep-review, drift]
 status: stable
 generated: { by: claude/fable-5.2, at: 2026-11-28T03:30:00Z }
@@ -36,8 +36,8 @@ sources:
     last_modified: 2026-11-28
   - id: validator-test
     resource: ../../../tools/test_discover_design.py
-    title: Discover validator tests, including the upstream hash pin
-    last_modified: 2026-11-28
+    title: Discover validator behavioral regression tests
+    last_modified: 2026-12-16
   - id: orchestration
     resource: ../../../.agents/skills/wtk-deep-review/references/orchestration.md
     title: Deep Review orchestration — the per-job gate in each prompt
@@ -56,7 +56,7 @@ maintainer kept what upstream 3.x removed.[^adoptions] Each upstream now has its
 | Local skill | Upstream | Mode | What detects drift |
 | --- | --- | --- | --- |
 | `wtk-lean` | `tlc-spec-lean` 3.4.0 | Additions only; upstream's removals are refused | The pin and the notice, which names what came from each release.[^lean-pin][^lean-notice] No test compares the local text with upstream |
-| `wtk-discover` | `tlc-discover` 0.10.0 | The validator is an unmodified copy; the skill text and document format follow it | A test fails when the validator's SHA-256 differs from the pinned upstream one.[^validator-test][^discover-pin] |
+| `wtk-discover` | `tlc-discover` 0.10.0 | Validator adapted locally from 0.10.0 to fix verified edge-case bugs (ratio claims, Markdown links in decision index, section order, notation allowlist); skill text and document format follow 0.10.0 | `.skill-meta.json` records upstream provenance and behavioral regression tests guard the local fixes.[^validator-test][^discover-pin] |
 | `wtk-deep-review` | `deep-review` in `pedronauck/skills` | Single pieces, chosen by cost against a diverged fork | Nothing: no pin is recorded, so each comparison is a manual diff.[^adoptions] |
 
 ## Why Lean diverges
@@ -127,5 +127,5 @@ change what a reviewer or a gate does inside a run, not when a run happens.
 [^lean-pin]: Source, commit and content hash of the Lean upstream.
 [^lean-notice]: What was adapted from 2.2.0, 3.2.0, 3.4.0 and `tlc-spec-driven` 5.1.0, what was refused, and what WTK keeps.
 [^discover-pin]: Source, commit and content hash of the Discover upstream.
-[^validator-test]: `test_validator_is_upstream_byte_for_byte`.
+[^validator-test]: Behavioral regression suite in `tools/test_discover_design.py` (replaced the byte-for-byte SHA-256 pin on 2026-12-16 so verified validator bugs can be fixed locally).
 [^orchestration]: Each materialized prompt carries the gate scoped to its job; the stage gate stays the coordinator's.

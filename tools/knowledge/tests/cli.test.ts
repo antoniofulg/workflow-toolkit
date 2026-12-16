@@ -68,4 +68,26 @@ describe("bun run knowledge", () => {
     expect(result.status).toBe(0);
     expect(`${result.stdout}${result.stderr}`).toContain("AD-001");
   }, 30_000);
+
+  it("exits non-zero for nonexistent root directories and unknown flags instead of passing", () => {
+    const missing = runKnowledgeScript("/nonexistent/wtk-knowledge-bundle-path");
+    expect(missing.status).toBe(2);
+    expect(missing.stderr).toContain("does not exist");
+    expect(missing.stdout).not.toContain("conformant");
+
+    const badFlag = runKnowledgeScript("--unknown-flag");
+    expect(badFlag.status).toBe(2);
+    expect(badFlag.stderr).toContain("unknown option");
+    expect(badFlag.stdout).not.toContain("conformant");
+
+    const trailingFlag = runKnowledgeScript(".", "--unknown-flag");
+    expect(trailingFlag.status).toBe(2);
+    expect(trailingFlag.stderr).toContain("unexpected extra arguments");
+    expect(trailingFlag.stdout).not.toContain("conformant");
+
+    const help = runKnowledgeScript("--help");
+    expect(help.status).toBe(0);
+    expect(help.stdout).toContain("Usage:");
+    expect(help.stdout).not.toContain("conformant");
+  }, 30_000);
 });

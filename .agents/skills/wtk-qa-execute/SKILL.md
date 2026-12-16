@@ -3,7 +3,7 @@ name: wtk-qa-execute
 description: Execute planned QA through existing public interfaces and record evidence or defects. Use when a Verifier walks QA; Don't use for planning, product fixes, or framework setup.
 metadata:
   author: Antonio Fulgêncio
-  version: '7.0.0'
+  version: '7.1.0'
 ---
 
 # QA Execute
@@ -93,8 +93,11 @@ with a missing matrix row.
 ### 4. Walk in persona
 
 Adopt the charter's persona, enter through its public entry point, and walk the journey to its true
-end state. Confirm the expected observable through an independent read path and after a reload. Capture
-evidence at each checkpoint and divergence, then update the report and scenario status immediately.
+end state. Confirm the expected observable through an independent read path and after a reload.
+Check runtime health during the walk — browser console errors, unexpected HTTP 4xx/5xx network
+failures, and reachable backend or application logs — and treat hidden runtime errors as findings
+even when the screen appears to render. Capture evidence at each checkpoint and divergence, then
+update the report and scenario status immediately.
 
 **Done when:** every charter has a recorded verdict, independent confirmation, evidence path, and
 debrief, or an explicit limitation with the status prescribed by `../wtk-qa/references/qa-scenarios.md`.

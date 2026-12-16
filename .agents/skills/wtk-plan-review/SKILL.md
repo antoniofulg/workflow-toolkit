@@ -1,9 +1,9 @@
 ---
 name: wtk-plan-review
-description: Run the required non-author review of every Lean feature plan after validate_plan.py passes. Not approval, checks-only work or implementation review.
+description: Run the required non-author review of every Lean feature plan after validate_plan.py passes, or when asked to peer review the plan. Not approval, checks-only work or implementation review.
 license: CC-BY-4.0
 metadata:
-  version: '7.0.0'
+  version: '7.1.0'
 ---
 
 # Plan review
@@ -23,13 +23,13 @@ ambiguous. With no resolvable `plan.md`, report `no plan found` and dispatch not
 
 ## Staff
 
-- With no reviewer named in the request, dispatch without asking one fresh non-author reviewer chosen under [agent selection](../wtk/references/agent-selection.md): the routing table's verification role when the project has one, its risk-area role when the plan touches a risk area of [fix verification](../wtk/references/validation.md#fix-verification).
+- With no reviewer named in the request, dispatch without asking one fresh non-author reviewer chosen under [agent selection](../wtk/references/agent-selection.md): the routing table's verification role when the project has one, its risk-area role when the plan touches a risk area of [fix verification](../wtk/references/validation.md#fix-verification). When the user asks for thorough or adversarial spec validation, or the plan spans multiple risky domains, dispatch two or more independent reviewers with distinct adversarial lenses (for example architecture/data/failure-modes and product/criteria/user-flows) rather than overloading one pass.
 - Reviewers named in the request or in `--reviewers` are dispatched without asking, in place of the default.
 - A named reviewer the host cannot dispatch is named and its dispatch stops; never substitute
   another reviewer. Retain valid findings from available reviewers, but if **any** required reviewer
   is missing, report `incomplete review` and write no receipt. Resume only the missing assignments
   for the same plan revision unless the user changes the required set.
-- With no host mechanism for a fresh non-author session, report `incomplete review` naming that gap and the remedy `--reviewers <name>`; write no receipt and stop before the plan is presented.
+- With no host mechanism for a fresh non-author session, report `incomplete review` naming that gap and the remedy (enable fresh subagents/an independent session or obtain an external human review); write no receipt and stop before the plan is presented.
 
 ## Review
 
@@ -48,7 +48,9 @@ ambiguous. With no resolvable `plan.md`, report `no plan found` and dispatch not
 3. With every file valid, apply each blocker and nit you judge valid to `plan.md` without asking the
    user which to apply, then rerun `validate_plan.py` from `wtk-lean` if the plan changed.
 4. A finding that would change a `Landing` row, scope, or another user-owned product decision
-   leaves `plan.md` unchanged for that finding; record it as `question` for the user.
+   leaves `plan.md` unchanged for that finding; record it as `question` for the user. Any blocker
+   (`B-NNN`) you mark `declined - <reason>` stops automatic proceed so the user sees the unresolved
+   disagreement before build.
 5. Report `reviewed`.
 
 ## Receipt
@@ -79,5 +81,5 @@ and the disposition table (the prompt's prior-round slot) and a new `round<N+1>`
 unchanged context is not resent. Preserve earlier round files. The new round updates the receipt's
 `- Round:`, `- Outcome:` and rows.
 
-The revised plan returns to the approval step in `wtk-lean`, which stops for the user only on a `question` or a `Landing` door. A real constraint can stop
+The revised plan returns to the approval step in `wtk-lean`, which stops for the user on any `question`, declined blocker, or `Landing` door. A real constraint can stop
 approval; a stylistic preference cannot.

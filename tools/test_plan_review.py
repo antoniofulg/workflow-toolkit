@@ -116,6 +116,20 @@ def test_validator_rejects_placeholder_words() -> None:
     assert contained.returncode == 0, output(contained)
 
 
+def test_validator_rejects_empty_evidence_and_handles_fences() -> None:
+    empty_ev = findings(readiness="READY", blockers="None.").replace("plan.md read in full.", "   ")
+    res = validate(empty_ev)
+    assert res.returncode == 1 and "# Evidence" in output(res), output(res)
+
+    fenced_blockers = "```bash\n# repro command\necho test\n```\n\n" + BLOCKER
+    res_fenced = validate(findings(readiness="BLOCKED", blockers=fenced_blockers))
+    assert res_fenced.returncode == 0, output(res_fenced)
+
+    dup_blockers = BLOCKER + "\n" + BLOCKER
+    res_dup = validate(findings(readiness="BLOCKED", blockers=dup_blockers))
+    assert res_dup.returncode == 1 and "duplicate item id" in output(res_dup), output(res_dup)
+
+
 def test_validator_argument_errors_exit_2() -> None:
     def run(*args: str) -> int:
         return subprocess.run([sys.executable, str(VALIDATOR), *args], capture_output=True, text=True).returncode
@@ -147,9 +161,19 @@ def test_skill_dispatches_named_reviewers() -> None:
 def test_skill_reports_undispatchable_default() -> None:
     assert owns(
         SKILL, "With no host mechanism for a fresh non-author session",
-        "`incomplete review`", "naming that gap", "`--reviewers", "write no receipt",
-        "stop before the plan is presented",
+        "`incomplete review`", "naming that gap", "enable fresh subagents/an independent session",
+        "write no receipt", "stop before the plan is presented",
     )
+
+
+def test_prompt_requires_adversarial_code_and_request_checks() -> None:
+    assert owns(PROMPT, "Original user request (`request.md`")
+    assert owns(PROMPT, "Real repository files, schemas, queries, callers")
+    assert owns(PROMPT, "TRY TO BREAK THE PLAN")
+    assert owns(PROMPT, "Adversarial scenarios & failure modes")
+    assert owns(PROMPT, "Data access & scale traps")
+    assert owns(SKILL, "two or more independent reviewers with distinct adversarial lenses")
+    assert owns(SKILL, "declined - <reason>", "stops automatic proceed")
 
 
 def test_skill_brief_overrides_role_format() -> None:

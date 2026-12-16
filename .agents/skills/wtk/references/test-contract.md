@@ -184,6 +184,17 @@ reruns across recent runs, and fix the most frequent first.
 - Measure affected-suite time before and after adding expensive setup or recurring execution; record
   timings and why a cheaper proof is insufficient beside the coverage justification.
 
+## Persistence queries, migrations and local stress proofs
+
+- When a feature adds or changes database queries or hot read/write paths, check for explicit column
+  projections (no unnecessary data or unbounded reads), N+1 queries, and index coverage for new
+  filter, sort or join predicates. When the project adopts a local query-plan (`EXPLAIN`) or
+  seeded-volume stress check — or the change touches a high-volume path — run that check locally
+  against representative volume before verification and record its evidence alongside the proofs.
+- When a feature migrates populated tables or changes async job/queue contracts, prove the migration
+  against seeded legacy rows (including rollback or N-1 compatibility) and verify observable async
+  effects, idempotency and dead-letter handling without fixed-time `sleep` waits.
+
 ## Visual acceptance evidence
 
 **Paired captures prove what a screen looks like; e2e proves what it does.** Arrangement, order,
