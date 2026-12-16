@@ -22,7 +22,7 @@ sources:
   - id: plan
     resource: ../../../.agents/skills/wtk-lean/references/plan.md
     title: Lean planning — active decisions and unresolved choices
-    last_modified: 2026-12-15
+    last_modified: 2026-12-16
   - id: lifecycle
     resource: ../../../.agents/skills/wtk/references/artifacts.md
     title: Artifact lifecycle — promotion before feature cleanup
@@ -30,7 +30,7 @@ sources:
   - id: discovery
     resource: ../../../.agents/skills/wtk-discover/SKILL.md
     title: WTK discovery — product framing and technical shape
-    last_modified: 2026-12-15
+    last_modified: 2026-12-16
   - id: tlc-prd
     resource: https://github.com/tech-leads-club/agent-skills/blob/main/packages/skills-catalog/skills/%28development%29/tlc-prd/SKILL.md
     title: TLC PRD
