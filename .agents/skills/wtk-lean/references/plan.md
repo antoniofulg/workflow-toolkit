@@ -212,7 +212,7 @@ it is fixed so a blank cannot look like nothing to answer:
 | State transitions | valid transitions, guards |
 | Observability | logging, metrics, tracing |
 | Deploy compatibility / rollback | mixed-version window, expand/contract, rollout flag, how it reverses |
-| Performance budget | load, hot paths, N+1 queries, payload size |
+| Performance budget | load, hot paths, query projections/over-fetching, indexes, N+1 queries, local stress/query-plan check, payload size |
 
 Walk all eleven. Each resolves to a criterion, to something the code already handles, or to an
 explicit `n/a because [reason]`. The `n/a` escape is mandatory - it is what stops the list from
