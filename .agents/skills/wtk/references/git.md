@@ -38,7 +38,10 @@ refactor/repository-boundaries
 | `build` | Tooling and dependencies |
 | `ci` | CI configuration |
 
-`chore` is not a type; name the real one. `check_commit.py` accepts exactly this set.
+`chore` is not a type; name the real one. `check_commit.py` accepts exactly this set. By default
+`check_commit.py` also rejects AI/agent attribution trailers (`Made-with:`, `Generated-by:`,
+`Assisted-by:`, and `Co-Authored-By:` naming a bot or AI tool) unless `--allow-trailers` is passed;
+human `Co-Authored-By:` trailers are allowed.
 
 ## Rules
 

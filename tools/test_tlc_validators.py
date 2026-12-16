@@ -277,7 +277,14 @@ class WorkflowValidatorTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_proceed_literal_is_matched_however_it_is_dressed(self) -> None:
-        for words in ("Proceed - no open question", "**proceed - no open question**", "proceed -  no open question."):
+        for words in (
+            "Proceed - no open question",
+            "**proceed - no open question**",
+            "proceed -  no open question.",
+            "proceed - no open questions",
+            "proceed \u2014 no open question",
+            "auto-proceed - no open question",
+        ):
             with self.subTest(words), tempfile.TemporaryDirectory() as raw:
                 original = self.PROCEED
                 try:
@@ -287,6 +294,45 @@ class WorkflowValidatorTests(unittest.TestCase):
                     self.PROCEED = original
                 self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
                 self.assertIn("`## Landing` holds a one-way door", result.stdout)
+
+    def test_proceed_blocks_landing_variants_and_declined_blockers(self) -> None:
+        cases = {
+            "qualified landing heading": (
+                lambda s: s.replace("## Landing\n", "## Landing - the one-way doors\n"),
+                True,
+                "`## Landing` holds a one-way door",
+            ),
+            "level-3 landing heading": (
+                lambda s: s.replace("## Landing\n", "### Landing\n"),
+                True,
+                "`## Landing` holds a one-way door",
+            ),
+            "missing landing section": (
+                lambda s: s[:s.index("## Landing\n")] + s[s.index("## Criteria\n"):],
+                False,
+                "`## Landing` is missing or empty",
+            ),
+            "bullet door in landing": (
+                lambda s: s.replace("- Nothing else in this change is hard to reverse", "- Add non-null column `tier`"),
+                False,
+                "`## Landing` holds a one-way door",
+            ),
+            "declined blocker": (
+                lambda s: s.replace("| verifier | applied |", "| verifier | declined - out of scope |"),
+                False,
+                "a plan-review blocker was `declined`",
+            ),
+            "user question phrasing": (
+                lambda s: s.replace("| verifier | applied |", "| verifier | user question |"),
+                False,
+                "a plan-review finding is a `question`",
+            ),
+        }
+        for title, (change, doors, fragment) in cases.items():
+            with self.subTest(title), tempfile.TemporaryDirectory() as raw:
+                result = self._proceed_plan(Path(raw), doors=doors, edit=change)
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn(fragment, result.stdout)
 
     def test_checks_only_proceed_needs_no_plan_review(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
@@ -345,6 +391,30 @@ class WorkflowValidatorTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
                 self.assertIn(self.PLAN_REVIEW_ERROR, result.stdout)
                 self.assertIn("run `wtk-plan-review` before checks", result.stdout)
+
+    def test_checks_rejects_self_review_and_incomplete_receipt(self) -> None:
+        cases = {
+            "self reviewer": (
+                lambda s: s.replace("- Reviewer: verifier (fixture-model)", "- Reviewer: self (plan author)"),
+                "names a self-review",
+            ),
+            "missing round": (
+                lambda s: s.replace("- Round: 1\n", ""),
+                "missing a positive integer `- Round:` line",
+            ),
+            "missing outcome": (
+                lambda s: s.replace("- Outcome: 1 applied, 0 declined, 0 for the user\n", ""),
+                "missing a usable `- Outcome:` line",
+            ),
+        }
+        for title, (edit, fragment) in cases.items():
+            with self.subTest(title), tempfile.TemporaryDirectory() as raw:
+                root = Path(raw)
+                plan = scaffold(root) / "plan.md"
+                plan.write_text(edit(plan.read_text(encoding="utf-8")), encoding="utf-8")
+                result = run_gate(root, "validate_checks")
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn(fragment, result.stdout)
 
     def test_checks_only_needs_no_plan_review(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
@@ -832,8 +902,46 @@ class WorkflowValidatorTests(unittest.TestCase):
             with self.subTest(title):
                 output = f"{line}\ntest_alpha ... ok\n"
                 self.assertEqual(check_proofs.matching_line(output, "test_alpha"), "test_alpha ... ok")
-        for name in ("test_skipped_line_proves_nothing ... ok", "test_skip_list_is_read ... ok", "PASS skipping_rope"):
+        for name in (
+            "test_skipped_line_proves_nothing ... ok",
+            "test_skip_list_is_read ... ok",
+            "PASS skipping_rope",
+            "\u2713 ignores skipped rows",
+            "\u2713 handles expected failure on 502",
+        ):
             self.assertEqual(check_proofs.matching_line(name + "\n", name.split()[0]), name)
+
+    def test_bun_node_and_standalone_skips_fail(self) -> None:
+        extra_markers = (
+            "(skip) test_alpha",
+            "(todo) test_alpha",
+            "\u26a0 test_alpha # TODO",
+            "ok 1 - test_alpha # SKIP",
+            "(pending) test_alpha",
+            "tests/test_a.py::test_alpha XPASS",
+            "\u2298 test_alpha",
+        )
+        for line in extra_markers:
+            with self.subTest(line=line):
+                self.assertIsNone(check_proofs.matching_line(line + "\n", "test_alpha"))
+
+        checks = (
+            "# Standalone skip checks\n\nProfile: standard\nPlan: n/a\n\n## Checks\n\n"
+            "**C1** - bun standalone only skipped (AC 1)\n"
+            "Proof: `printf ' 0 pass\\n 1 skip\\n 0 fail\\n'`\n\n"
+            "**C2** - node standalone only todo (AC 2)\n"
+            "Proof: `printf '\u2139 tests 1\\n\u2139 pass 0\\n\u2139 todo 1\\n'`\n\n"
+            "**C3** - pytest standalone only skipped (AC 3)\n"
+            "Proof: `printf '1 skipped in 0.01s\\n'`\n\n"
+            "**C4** - non-test green command (AC 4)\n"
+            "Proof: `true`\n"
+        )
+        result, report = self._proof_run(checks)
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("| C1: ", report)
+        self.assertIn("| no test ran | exit 0 (only skipped/todo or 0 tests ran) |", report)
+        self.assertIn("| C4: true | pass | exit 0 |", report)
+        self.assertIn("**Result**: 1 pass, 3 fail", report)
 
     def test_git_calls_decode_as_utf8(self) -> None:
         scripts = {
@@ -1281,8 +1389,11 @@ class CommitContractTests(unittest.TestCase):
     def test_commit_rejects_agent_trailer(self) -> None:
         forms = {
             "Co-Authored-By": ("Co-Authored-By: Bot <bot@example.test>", "co-authored-by: Bot <bot@example.test>",
-                               "  Co-Authored-By: Bot <bot@example.test>", "Co-Authored-By : Bot <bot@example.test>"),
+                               "  Co-Authored-By: Bot <bot@example.test>", "Co-Authored-By : Bot <bot@example.test>",
+                               "Co-Authored-By: Claude <noreply@anthropic.com>"),
             "Made-with": ("Made-with: Cursor", "made-with: Cursor", "  Made-with: Cursor", "Made-with : Cursor"),
+            "Generated-by": ("Generated-by: AI",),
+            "Assisted-by": ("Assisted-by: Copilot",),
         }
         for name, lines in forms.items():
             for line in lines:
@@ -1292,6 +1403,15 @@ class CommitContractTests(unittest.TestCase):
                     errors = [ln for ln in result.stdout.splitlines() if "ERROR" in ln]
                     self.assertEqual(len(errors), 1, result.stdout)
                     self.assertIn(name.lower(), errors[0].lower())
+                    self.assertNotIn("conventionalcommits.org", result.stdout)
+
+    def test_commit_allows_human_coauthor_trailer(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            result = self._commit(
+                Path(raw),
+                "feat(wtk): add lean router\n\nCo-Authored-By: Jane Doe <jane@company.com>",
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_commit_accepts_trailer_words_mid_line(self) -> None:
         body = "Thanks to Ada, see Co-Authored-By: in the notes.\nRenamed from Made-with: tooling."

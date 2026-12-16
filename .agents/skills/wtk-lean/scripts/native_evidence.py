@@ -58,6 +58,11 @@ def intent_errors(checks_path):
 
 APPROVAL_DECISION_RE = re.compile(r"^\s*[-*]\s*\**Decision\**\s*:\s*(.*)$", re.IGNORECASE)
 PLAN_REVIEW_REVIEWER_RE = re.compile(r"^\s*[-*]\s*\**Reviewer\**\s*:\s*(.*)$", re.IGNORECASE)
+PLAN_REVIEW_ROUND_RE = re.compile(r"^\s*[-*]\s*\**Round\**\s*:\s*(.*)$", re.IGNORECASE)
+SELF_REVIEWER_RE = re.compile(
+    r"^(?:self|author|planner|builder|me|myself|same\s+session|plan\s+author)\b",
+    re.IGNORECASE,
+)
 
 
 def section_field(path, section, field_re):
@@ -76,29 +81,48 @@ def section_field(path, section, field_re):
     return value
 
 
-# The agent's own decision is this literal; any other text is read as the user's decision.
-PROCEED_RE = re.compile(r"^\W*proceed\s*-\s*no\s+open\s+question\W*$", re.IGNORECASE)
+# The agent's own decision (`proceed - no open question` and close variants/auto-proceed);
+# distinct human approvals like "proceed, approved by user" or "Proceed with both slices" do not match.
+PROCEED_RE = re.compile(
+    r"^\W*(?:auto[- ]?)?proceed\b.*?\bno\s+open\s+questions?\W*$|^\W*auto[- ]?proceed\b",
+    re.IGNORECASE,
+)
 FOR_THE_USER_RE = re.compile(r"(\d+(?:[.,]\d+)?)\s+for the user", re.IGNORECASE)
-QUESTION_RE = re.compile(r"^\W*(?:open\s+)?question\b", re.IGNORECASE)
+QUESTION_RE = re.compile(r"\bquestion\b", re.IGNORECASE)
+BLOCKER_ID_RE = re.compile(r"^\W*B-\d{3}\b", re.IGNORECASE)
+DECLINED_RE = re.compile(r"\bdeclined\b", re.IGNORECASE)
+LANDING_NONE_RE = re.compile(r"^\s*[-*]?\s*\**(?:none|nothing)\b", re.IGNORECASE)
 PLAN_REVIEW_OUTCOME_RE = re.compile(r"^\s*[-*]\s*\**Outcome\**\s*:\s*(.*)$", re.IGNORECASE)
 
 
-def section_lines(path, section):
-    """The lines inside the level-1/2 `section` of `path`, outside fences."""
+def _heading_matches(heading_level, heading_text, section, prefix=False):
+    if prefix:
+        return heading_level <= 4 and re.match(rf"^{re.escape(section)}\b", heading_text, re.IGNORECASE) is not None
+    return heading_level <= 2 and heading_text.lower() == section
+
+
+def section_lines(path, section, *, prefix=False):
+    """The lines inside `section` of `path`, outside fences; returns None when the heading is absent."""
     with open(path, encoding="utf-8") as source:
         lines = unfenced_lines(source.read())
-    inside, found = False, []
+    inside, found, seen = False, [], False
+    max_level = 4 if prefix else 2
     for line in lines:
         heading = re.match(r"^(#{1,6})\s+(.+?)\s*#*\s*$", line)
-        if heading and len(heading[1]) <= 2:
-            inside = heading[2].lower() == section
+        if heading and len(heading[1]) <= max_level:
+            if _heading_matches(len(heading[1]), heading[2], section, prefix=prefix):
+                inside, seen = True, True
+            else:
+                inside = False
         elif inside:
             found.append(line)
-    return found
+    return found if seen else None
 
 
 def table_rows(lines):
     """Data rows of the markdown tables in `lines`, as lists of cells; header and rule rows are dropped."""
+    if not lines:
+        return []
     rows, in_table = [], False
     for line in lines:
         if not line.strip().startswith("|"):
@@ -116,17 +140,33 @@ def table_rows(lines):
 
 def proceed_errors(plan_path):
     """What stops a plan from being built without the user's decision: a question the review left
-    for the user, or a one-way door in `Landing`. Either one is the user's to decide."""
-    review = section_lines(plan_path, "plan review")
+    for the user, a declined reviewer blocker, or a one-way door (or missing/ambiguous content) in
+    `Landing`. Each one is the user's to decide."""
+    review = section_lines(plan_path, "plan review") or []
     outcome = section_field(plan_path, "plan review", PLAN_REVIEW_OUTCOME_RE)
     reasons = []
     counts = FOR_THE_USER_RE.findall(outcome)
     if not counts or any(count != "0" for count in counts):
         reasons.append("the `## Plan review` outcome does not read `0 for the user`")
+    review_rows = table_rows(review)
     # The finding's own title sits in the first column and may hold the word.
-    if any(QUESTION_RE.match(cell) for row in table_rows(review) for cell in row[1:]):
+    if any(QUESTION_RE.search(cell) for row in review_rows for cell in row[1:]):
         reasons.append("a plan-review finding is a `question`")
-    if table_rows(section_lines(plan_path, "landing")):
+    if any(
+        BLOCKER_ID_RE.match(row[0]) and any(DECLINED_RE.search(cell) for cell in row[1:])
+        for row in review_rows
+        if row
+    ):
+        reasons.append("a plan-review blocker was `declined`")
+    landing = section_lines(plan_path, "landing", prefix=True)
+    if landing is None or not any(ln.strip() for ln in landing):
+        reasons.append("`## Landing` is missing or empty")
+    elif table_rows(landing):
+        reasons.append("`## Landing` holds a one-way door")
+    elif any(
+        ln.strip() and not LANDING_NONE_RE.match(ln)
+        for ln in landing
+    ):
         reasons.append("`## Landing` holds a one-way door")
     if not reasons:
         return []
@@ -137,18 +177,40 @@ def proceed_errors(plan_path):
 
 
 def plan_review_errors(checks_path):
-    """A feature plan is gated on its review receipt: `## Plan review` with a usable `- Reviewer:`.
+    """A feature plan is gated on its review receipt: `## Plan review` with a non-author `- Reviewer:`,
+    a positive integer `- Round:`, and a usable `- Outcome:`.
 
     Checks-only work has no plan.md and runs no plan review. Whether the review was adequate stays
     the Verifier's judgment.
     """
     plan_path = os.path.join(os.path.dirname(os.path.abspath(checks_path)), "plan.md")
-    if not os.path.isfile(plan_path) or usable_value(section_field(plan_path, "plan review", PLAN_REVIEW_REVIEWER_RE)):
+    if not os.path.isfile(plan_path):
         return []
-    return [
-        "plan.md: no `## Plan review` receipt with a non-empty `- Reviewer:` line - "
-        "run `wtk-plan-review` before checks"
-    ]
+    reviewer = section_field(plan_path, "plan review", PLAN_REVIEW_REVIEWER_RE)
+    if not usable_value(reviewer):
+        return [
+            "plan.md: no `## Plan review` receipt with a non-empty `- Reviewer:` line - "
+            "run `wtk-plan-review` before checks"
+        ]
+    cleaned_reviewer = reviewer.strip().strip("`*").strip()
+    if SELF_REVIEWER_RE.match(cleaned_reviewer):
+        return [
+            f"plan.md: `## Plan review` `- Reviewer: {cleaned_reviewer}` names a self-review - "
+            "run `wtk-plan-review` in a fresh non-author session"
+        ]
+    round_val = section_field(plan_path, "plan review", PLAN_REVIEW_ROUND_RE).strip().strip("`*").strip()
+    if not re.fullmatch(r"[1-9]\d*", round_val):
+        return [
+            "plan.md: `## Plan review` receipt is missing a positive integer `- Round:` line - "
+            "record the review round from `wtk-plan-review`"
+        ]
+    outcome = section_field(plan_path, "plan review", PLAN_REVIEW_OUTCOME_RE)
+    if not usable_value(outcome):
+        return [
+            "plan.md: `## Plan review` receipt is missing a usable `- Outcome:` line - "
+            "record the applied/declined/question counts from `wtk-plan-review`"
+        ]
+    return []
 
 
 def approval_errors(checks_path):
