@@ -22,6 +22,14 @@ sources:
     resource: ../../../.agents/skills/wtk/references/review-rounds.md
     title: Review Rounds — escalation
     last_modified: 2026-12-19
+  - id: gate
+    resource: ../../../.agents/skills/wtk-lean/scripts/validate_verification.py
+    title: Verification gate — audit freshness (`_audit_stale`)
+    last_modified: 2026-12-19
+  - id: plan
+    resource: git:f24bb6917b871305969603c958b709350a1b06df:.specs/features/persistence-audit/plan.md
+    title: Approved plan — Landing alternatives and criterion 29
+    last_modified: 2026-12-19
   - id: settings
     resource: ../../../.agents/skills/wtk/references/project-settings.md
     title: Project settings — the `persistence` key
@@ -32,12 +40,14 @@ sources:
 
 ## What was wrong
 
-Database behaviour was judged only by the agent that wrote the code. The one persistence rule sat
-with the builder and ran a measured check only when the project had adopted one, so defects showed
-up in use and cost a follow-up.[^maintainer] The Verifier could not close this: it judges whether
+Database behaviour was judged only by the agent that wrote the code. The persistence rules sat with
+the builder, and their measured check ran only when the project had adopted one or the change
+touched a high-volume path.[^plan] Defects showed up in use and cost a follow-up.[^maintainer] The Verifier could not close this: it judges whether
 each check has a proof, and a check nobody wrote about an N+1 contradicts nothing.
 
 ## The decision
+
+The alternatives come from the approved plan's `Landing` table and its review.[^plan]
 
 | Question | Decision | Alternative it killed |
 | --- | --- | --- |
@@ -55,8 +65,9 @@ and the auditor gives no feature verdict. Unlike the screens judge it reads the 
 
 - Every Lean verification report owes a `**Persistence audit**:` line. A report written before this
   change fails the gate until it gains the line; no compatibility path exists.[^lean-verify]
-- The audit stays fresh across later commits unless one changes a file it names. Commit ancestry is
-  not part of the rule, so a rebased or squash-merged branch keeps its audit.[^persistence]
+- The audit stays fresh across later commits unless one changes a file it names. The gate compares
+  the audited commit with `HEAD` by diff and does not require ancestry, so a rebased or
+  squash-merged branch keeps its audit.[^gate][^plan]
 - Bounded fixes run no audit. [Fix verification](/decisions/fix-verification.md) still covers
   migrations as a risk area, and a query defect added by a bug fix goes unmeasured.[^maintainer]
 
@@ -83,4 +94,6 @@ rounds features need.[^maintainer]
 [^persistence]: The trigger, isolation, probes, verdict vocabulary, fix route and rounds.
 [^lean-verify]: The header line, the Verifier's challenge rule and "What fails the feature".
 [^review-rounds]: The `## Escalation` section.
+[^gate]: `_audit_stale`: stale only when the diff from the audited commit names an audited file.
+[^plan]: Problem, `Landing` doors 1 to 4 with rejected alternatives, and criterion 29.
 [^settings]: The `persistence` key and its default.
