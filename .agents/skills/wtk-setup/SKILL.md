@@ -4,7 +4,7 @@ description: Assess or configure a consuming project's WTK policies and driver s
 license: CC-BY-4.0
 metadata:
   author: Antonio Fulgêncio
-  version: '8.0.0'
+  version: '8.1.0'
 ---
 
 # Project harness setup

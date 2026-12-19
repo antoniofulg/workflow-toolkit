@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [8.1.0] - 2026-12-19
+
 ### Changed
 
 - Persistence-audit and screens-judge fix rounds halt on the stall rule in `review-rounds.md#escalation`
