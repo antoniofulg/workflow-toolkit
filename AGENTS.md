@@ -54,6 +54,7 @@ tasks at equal proof coverage before optimizing time or tokens. Shorter instruct
 | Specify touches a security surface / abuse cases / review / untrusted inputs | `.agents/skills/wtk/references/security.md` — `## 2`, `## 3`, `## 5`, or `## 6` |
 | Adds or changes a screen | `.agents/skills/wtk/references/ui-ux.md` |
 | Front-end code or a mockup | `.agents/skills/wtk/references/frontend.md` — only the heading in dispute |
+| Change to a query, schema, transaction or job | `.agents/skills/wtk/references/persistence.md` |
 | Module boundary, port, or domain type | `.agents/skills/wtk/references/modeling.md` |
 | Public surface — route, CLI verb, config key | `.agents/skills/wtk/references/dx.md` |
 | Diff changes user-visible behaviour / QA pass | `.agents/skills/wtk-qa/references/qa-scenarios.md` / `.agents/skills/wtk-qa-execute/references/qa-execution.md` |

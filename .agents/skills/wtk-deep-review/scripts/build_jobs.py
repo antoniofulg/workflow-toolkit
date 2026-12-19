@@ -71,7 +71,7 @@ DEFAULT_LENSES = {
     "migrations": (
         "MISSION: prove schema and code can roll forward safely. FOCUS: destructive operations, missing model "
         "migrations, ordering, identity, and compatibility windows. REPORT GATE: name the database state and "
-        "operation that loses data or breaks a deployed version."
+        "operation that loses data or breaks a deployed version. RUBRIC: the `Migrations` heading of references/persistence.md."
     ),
     "consistency": (
         "MISSION: prove a cross-file change is complete. FOCUS: incomplete renames, sibling paths that share an "

@@ -44,6 +44,24 @@ def owns(relative: str, *fragments: str) -> bool:
     """True when one logical line of the file carries every fragment: the rule sits where it is owned."""
     return any(all(fragment in block for fragment in fragments) for block in blocks(relative))
 
+
+def section(relative: str, heading: str) -> list[str]:
+    """Logical lines under the `## heading` of a skill file, up to the next `## ` heading."""
+    out: list[str] = []
+    inside = False
+    for block in blocks(relative):
+        if block.startswith("## "):
+            inside = block == f"## {heading}"
+        elif inside:
+            out.append(block)
+    return out
+
+
+def owns_in(relative: str, heading: str, *fragments: str) -> bool:
+    """True when one logical line under the file's `## heading` carries every fragment."""
+    return any(all(fragment in block for fragment in fragments) for block in section(relative, heading))
+
+
 UIUX = "wtk/references/ui-ux.md"
 
 
@@ -509,6 +527,96 @@ def test_plan_stops_only_for_a_user_decision() -> None:
     assert owns(constraints, "A `question`, a `Landing` row or a planning-only request still stops")
     assert owns("wtk-lean/references/plan.md", "nothing for the user to decide is built without a stop", "proceed rule")
     assert owns("../../README.md", "no open question and no one-way door", "built without a stop")
+
+
+PERSISTENCE = "wtk/references/persistence.md"
+PERSISTENCE_HEADINGS = (
+    "Queries", "Indexes", "Pagination", "Transactions", "Transaction duration", "Locks", "Migrations",
+    "Async jobs", "While building", "Persistence audit",
+)
+PERSISTENCE_TRIGGER = ("**Read when:** a change adds or alters a query, schema or migration, transaction boundary, "
+                       "writing job, or read over a collection")
+# heading -> one tuple of key terms per catalog entry of the plan's criterion 2 table
+PERSISTENCE_CATALOG = {
+    "Queries": (("N+1",), ("same statement",), ("one join", "batched"), ("unbounded read",), ("not used",),
+                ("in memory",), ("indexed column",)),
+    "Indexes": (("no index", "filter, sort or join"), ("foreign key",), ("composite", "equality first", "range or sort last"),
+                ("tenancy", "soft-delete"), ("index nothing reads",)),
+    "Pagination": (("deep offset",), ("keyset", "non-unique")),
+    "Transactions": (("partial state",), ("lost update",), ("write skew",), ("check-then-act",), ("isolation level",)),
+    "Transaction duration": (("external call",), ("idle in transaction",), ("connection pool",), ("external effect",)),
+    "Locks": (("lock order", "deadlock"), ("lock wait", "connection")),
+    "Migrations": (("lock or rewrite", "populated table"), ("blocking lock",), ("default or not-null",),
+                   ("removed while", "deployed version"), ("backfill", "schema transaction")),
+    "Async jobs": (("idempotent",), ("retry", "repeats an effect")),
+}
+PERSISTENCE_VENDORS = (
+    "postgres", "mysql", "mariadb", "sqlite", "oracle", "mongodb", "redis", "dynamodb", "cassandra", "rails",
+    "activerecord", "django", "prisma", "hibernate", "sqlalchemy", "sequelize", "typeorm", "laravel", "eloquent",
+    "knex", "drizzle", "strong_migrations", "queryrecorder", "flyway", "liquibase", "alembic",
+)
+
+
+def test_persistence_reference_shape() -> None:
+    lines = (SKILLS / PERSISTENCE).read_text(encoding="utf-8").splitlines()
+    first = next(line for line in lines if line.strip() and not line.startswith("#"))
+    assert first.startswith(PERSISTENCE_TRIGGER), first
+    headings = [line[3:] for line in lines if line.startswith("## ")]
+    for heading in PERSISTENCE_HEADINGS:
+        assert heading in headings, heading
+
+
+def test_persistence_catalog_entries() -> None:
+    text = (SKILLS / PERSISTENCE).read_text(encoding="utf-8").lower()
+    for vendor in PERSISTENCE_VENDORS:
+        assert vendor not in text, vendor
+    assert sum(len(entries) for entries in PERSISTENCE_CATALOG.values()) == 32
+    for heading, entries in PERSISTENCE_CATALOG.items():
+        bullets = [block for block in section(PERSISTENCE, heading) if block.startswith("- ")]
+        assert len(bullets) >= len(entries), heading
+        for terms in entries:
+            assert any(all(term.lower() in bullet.lower() for term in terms) for bullet in bullets), (heading, terms)
+        for bullet in bullets:
+            assert "Proof:" in bullet, (heading, bullet[:40])
+
+
+def test_persistence_reference_under_160_lines() -> None:
+    assert len((SKILLS / PERSISTENCE).read_text(encoding="utf-8").splitlines()) < 160
+
+
+def test_persistence_rules_moved_from_test_contract() -> None:
+    contract = (SKILLS / "wtk/references/test-contract.md").read_text(encoding="utf-8")
+    assert "Persistence queries, migrations and local stress proofs" not in contract
+    building = "While building"
+    assert owns_in(PERSISTENCE, building, "explicit projection")
+    assert owns_in(PERSISTENCE, building, "no unbounded read")
+    assert owns_in(PERSISTENCE, building, "N+1")
+    assert owns_in(PERSISTENCE, building, "index coverage", "filter, sort and join predicates")
+    assert owns_in(PERSISTENCE, building, "query-plan or seeded-volume check", "locally before verification",
+                   "record its evidence", "adopts one", "high-volume path")
+    assert owns_in(PERSISTENCE, building, "seeded legacy rows", "rollback or N-1 compatibility")
+    assert owns_in(PERSISTENCE, building, "async effects", "idempotency", "dead-letter", "without fixed-time `sleep`")
+
+
+def test_persistence_routing_rows() -> None:
+    for relative in ("../../AGENTS.md", "wtk/SKILL.md"):
+        text = (SKILLS / relative).read_text(encoding="utf-8")
+        rows = [line for line in text.splitlines() if line.startswith("|") and "persistence.md" in line]
+        assert len(rows) == 1, (relative, rows)
+        assert "query" in rows[0] and "transaction" in rows[0] and "job" in rows[0], rows[0]
+
+
+def test_migrations_sweep_names_persistence_rubric() -> None:
+    orchestration = "wtk-deep-review/references/orchestration.md"
+    assert owns(orchestration, "| `migrations` |", "`wtk/references/persistence.md`", "`Migrations`")
+    jobs = (SKILLS / "wtk-deep-review/scripts/build_jobs.py").read_text(encoding="utf-8")
+    lens = jobs[jobs.index('"migrations": ('):jobs.index('"consistency": (')]
+    assert "references/persistence.md" in lens and "`Migrations`" in lens
+
+
+def test_persistence_links_replace_restatements() -> None:
+    assert owns("wtk-lean/references/plan.md", "| Performance budget |", "persistence.md")
+    assert owns("wtk-setup/references/interview.md", "| Database and lifecycle |", "persistence.md")
 
 
 if __name__ == "__main__":

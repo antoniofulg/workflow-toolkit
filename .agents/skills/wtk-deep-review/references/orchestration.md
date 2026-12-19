@@ -50,7 +50,7 @@ Defect cohorts are the only default review lane. Sweeps remain **opt-in and rare
 | --- | --- | --- |
 | `contracts` | exported/wire/API symbol changed contract | breaking changes, drift between spec/impl/clients, missing codegen co-ship |
 | `security` | new endpoint/input path/authz surface/secret handling | injection, missing authn/authz, secret leakage, cross-tenant access |
-| `migrations` | schema/migration files in diff | destructive ops, missing migration for model change, ordering/identity hazards |
+| `migrations` | schema/migration files in diff | destructive ops, missing migration for model change, ordering/identity hazards; rubric: `wtk/references/persistence.md`, `Migrations` |
 | `consistency` | renames or repeated patterns in diff | incomplete renames, sibling paths not mirroring a fix, duplicated logic |
 | `config` | config keys/flags/env vars changed | unwired or undocumented keys, dead flags, default mismatches |
 | `boundaries` | the project declares architecture invariants or module boundaries and the diff crosses modules | dependency direction, boundary leaks, cohesion, representable invalid states; rubric: `wtk/references/modeling.md` and `code-reuse.md` |
