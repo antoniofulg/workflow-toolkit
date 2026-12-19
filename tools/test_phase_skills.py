@@ -746,8 +746,8 @@ def test_ship_rechecks_persistence_audit() -> None:
 
 def test_changelog_names_persistence_audit_line() -> None:
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    unreleased = changelog.split("## [Unreleased]", 1)[1].split("\n## [", 1)[0]
-    assert "`**Persistence audit**:`" in unreleased and "every Lean verification report" in unreleased
+    release = changelog.split("## [8.0.0]", 1)[1].split("\n## [", 1)[0]
+    assert "`**Persistence audit**:`" in release and "every Lean verification report" in release
 
 
 def test_persistence_setting_declared() -> None:

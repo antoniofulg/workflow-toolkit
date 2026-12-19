@@ -4,6 +4,8 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [8.0.0] - 2026-12-19
+
 ### Added
 
 - A fresh persistence auditor measures a feature's changed data-access paths beside the Verifier and
