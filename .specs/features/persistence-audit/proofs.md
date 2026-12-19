@@ -1,6 +1,6 @@
 # persistence-audit proofs
 
-**HEAD**: d69bd6bc
+**HEAD**: 4a2fb706
 **Shell**: /bin/bash -o pipefail
 **Result**: 44 pass, 0 fail
 
@@ -170,7 +170,7 @@ test_visual_provenance_and_results_reach_completion_cli (__main__.WorkflowValida
 test_windows_bash_is_git_for_windows (__main__.WorkflowValidatorTests) ... ok
 
 ----------------------------------------------------------------------
-Ran 100 tests in 29.519s
+Ran 103 tests in 52.794s
 
 OK
 ```
@@ -234,12 +234,12 @@ selftest: 97 killed, 0 survived, controls ok, tooling ok, baseline clean
 `node --test tests/skills/distribution.test.js` - exit 0
 
 ```
-✔ full WTK set has sixteen skills and no WTK config payload (70.60175ms)
-✔ execution selection and current WTK catalog are consistent (24.120959ms)
-✔ Skills CLI discovers every WTK skill when the source lock has no self entries (214.950875ms)
-✔ skill installation leaves project harness files untouched (27.635167ms)
-✔ distribution has no npm install command or adoption manifest (0.826208ms)
-✔ WTK routes resolve references without optional companions (14.188625ms)
+✔ full WTK set has sixteen skills and no WTK config payload (112.594042ms)
+✔ execution selection and current WTK catalog are consistent (31.014542ms)
+✔ Skills CLI discovers every WTK skill when the source lock has no self entries (277.44725ms)
+✔ skill installation leaves project harness files untouched (29.664542ms)
+✔ distribution has no npm install command or adoption manifest (0.475708ms)
+✔ WTK routes resolve references without optional companions (16.175917ms)
 ℹ tests 6
 ℹ suites 0
 ℹ pass 6
@@ -247,7 +247,7 @@ selftest: 97 killed, 0 survived, controls ok, tooling ok, baseline clean
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 399.818708
+ℹ duration_ms 568.376208
 ```
 
 `python3 tools/test_phase_skills.py -k test_persistence_setting_declared` - exit 0
