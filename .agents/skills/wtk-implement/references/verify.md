@@ -53,6 +53,17 @@ that did not run is distinguishable from a step that was forgotten.
 A step whose input is absent is a line, not an investigation: no binding source, no set row, no
 `Test policy` section - say so and move to the next.
 
+## Persistence audit
+
+The coordinator records the persistence trigger and, on `fires`, dispatches the persistence auditor
+beside you in the same turn as the Verifier; the protocol and schema live in
+[persistence](../../wtk/references/persistence.md#persistence-audit).
+
+- Copy the coordinator's decision into the report's `**Persistence audit**:` line: `persistence-audit.md` or `n/a - <reason>`, and never read `persistence-audit.md`: the coordinator reads it.
+- Under `n/a`, a Verifier that finds a data-access path in the diff records a FAIL finding citing one `file:line`. When that is the only failure, the coordinator dispatches the auditor and re-verifies scoped to that finding ([re-verifying after a fix](#re-verifying-after-a-fix)).
+- Under `fires`, a Verifier that finds none records a note, and the audit stands.
+- List the `unproven` count the coordinator passes from the audit as a limit.
+
 ## 1. Check the checklist against its binding sources (`ui`)
 
 Every other step measures the code against the checklist, so a checklist that is wrong validates
@@ -210,6 +221,7 @@ Write `.checks/<feature>.verified.md`. Lead with the verdict.
 **Round**: 1 - full
 **Verifier**: independent sub-agent (author != verifier)
 **Quarantined tests**: none (or each test with its owner, cap and expiry)
+**Persistence audit**: persistence-audit.md (or `n/a - <reason>`)
 
 ## Binding sources
 

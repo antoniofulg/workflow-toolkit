@@ -4,6 +4,15 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- A fresh persistence auditor measures a feature's changed data-access paths beside the Verifier and
+  writes `persistence-audit.md`; `wtk/references/persistence.md` is the one home for the catalog,
+  the builder rules moved out of `test-contract.md` and the audit protocol.
+- From this release, every Lean verification report requires the `**Persistence audit**:` line, naming
+  `persistence-audit.md` or `n/a - <reason>`; `validate_verification.py` exits 1 on a report without
+  it. Add the line to a report written before this change.
+
 ## [7.1.0] - 2026-12-16
 
 ### Added

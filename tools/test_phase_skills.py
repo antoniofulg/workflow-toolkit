@@ -692,6 +692,64 @@ def test_persistence_fails_row_names_fix() -> None:
                    "lock or constraint")
 
 
+LEAN_VERIFY = "wtk-lean/references/verify.md"
+IMPLEMENT_VERIFY = "wtk-implement/references/verify.md"
+
+
+def test_verifier_copies_persistence_decision() -> None:
+    for relative in (LEAN_VERIFY, IMPLEMENT_VERIFY):
+        assert owns_in(relative, AUDIT, "Copy the coordinator's decision", "`**Persistence audit**:`",
+                       "`persistence-audit.md`", "`n/a - <reason>`"), relative
+        assert owns_in(relative, AUDIT, "never read `persistence-audit.md`"), relative
+        assert owns_in(relative, AUDIT, "`n/a`", "finds a data-access path", "FAIL finding", "one `file:line`"), relative
+        assert owns_in(relative, AUDIT, "`fires`", "finds none", "note", "the audit stands"), relative
+        assert owns_in(relative, AUDIT, "only failure", "dispatches the auditor", "re-verifies scoped"), relative
+        assert owns_in(relative, AUDIT, "[persistence](../../wtk/references/persistence.md#persistence-audit)"), relative
+
+
+def test_persistence_fix_route() -> None:
+    assert owns_in(PERSISTENCE, AUDIT, "**Fix route:**", "`fails` row", "builder", "Verifier's fix route", "`checks.md` unchanged")
+    assert owns_in(PERSISTENCE, AUDIT, "**Fix route:**", "regression test", "where a test can hold the fix",
+                   "query-count assertion", "constraint or concurrency test")
+    assert owns_in(PERSISTENCE, AUDIT, "**Fix route:**", "next round's evidence", "cites that test or the re-measured values")
+
+
+def test_persistence_rounds() -> None:
+    assert owns_in(PERSISTENCE, AUDIT, "**Rounds:**", "reopens only the `fails` rows and the paths the fix touched",
+                   "raises `**Round**` by one", "writes the new `**HEAD**`")
+    assert owns_in(PERSISTENCE, AUDIT, "**Rounds:**", "Deep Review, QA or ship remediation", "touches a file named in the audit",
+                   "adds a data-access path", "re-dispatches the auditor for those rows only")
+    assert owns_in(PERSISTENCE, AUDIT, "**Rounds:**", "keeps `**Round**` unless a row fails")
+    assert owns_in(PERSISTENCE, AUDIT, "**Rounds:**", "`fails` row at round 3", "returns to the user")
+
+
+def test_persistence_unproven_is_reported() -> None:
+    for relative in (LEAN_VERIFY, IMPLEMENT_VERIFY):
+        assert owns_in(relative, AUDIT, "`unproven` count", "limit"), relative
+    assert owns_in("wtk-ship/SKILL.md", "Delivery authority", "each `unproven` row of `persistence-audit.md`", "delivery notes")
+
+
+def test_persistence_auditor_named_beside_verifier() -> None:
+    link = "persistence.md"
+    assert owns_in("wtk-lean/SKILL.md", "Core contract", "persistence auditor", "same turn as the Verifier", link)
+    assert owns("wtk-lean/references/build.md", "persistence auditor", "same turn as the Verifier", link)
+    assert owns("wtk/references/agent-selection.md", "| `verification` |", "persistence auditor", "same turn as the Verifier", link)
+    assert owns_in("wtk-implement/SKILL.md", "Verify", "persistence auditor", "same turn as the Verifier", link)
+    for relative in (LEAN_VERIFY, IMPLEMENT_VERIFY):
+        assert owns_in(relative, AUDIT, "persistence auditor", "same turn as the Verifier", link), relative
+
+
+def test_ship_rechecks_persistence_audit() -> None:
+    assert owns_in("wtk-ship/SKILL.md", "Active feature closeout", "`persistence-audit.md`", "promotion commits",
+                   "file its `Path` column names", "adds a data-access path")
+
+
+def test_changelog_names_persistence_audit_line() -> None:
+    changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    unreleased = changelog.split("## [Unreleased]", 1)[1].split("\n## [", 1)[0]
+    assert "`**Persistence audit**:`" in unreleased and "every Lean verification report" in unreleased
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("-k", dest="pattern")
