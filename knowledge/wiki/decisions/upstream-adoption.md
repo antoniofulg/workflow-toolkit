@@ -41,7 +41,7 @@ sources:
   - id: orchestration
     resource: ../../../.agents/skills/wtk-deep-review/references/orchestration.md
     title: Deep Review orchestration — the per-job gate in each prompt
-    last_modified: 2026-12-14
+    last_modified: 2026-12-19
 ---
 
 # Upstream adoption

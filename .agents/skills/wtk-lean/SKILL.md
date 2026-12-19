@@ -4,7 +4,7 @@ description: 'Run spec-driven feature work through a reviewed plan, proof-backed
 license: CC-BY-4.0
 metadata:
   author: Tech Leads Club - github.com/tech-leads-club
-  version: '7.1.0'
+  version: '8.0.0'
 ---
 
 # Tech Lead's Club - Spec, Lean
@@ -41,7 +41,9 @@ features. The phase references carry its entry points; profiles never waive inhe
    rows may be added when building discovers a door, entity, or interface; approved rows are never
    rewritten. Keep `Flow` and `Impact` current when the path changes.
 4. The coordinator dispatches one fresh Verifier over `<feature base>..HEAD` with every check in
-   the same turn after the feature's last commit, and under `ui` the screens judge beside it. The builder reports and stops; verification is
+   the same turn after the feature's last commit, under `ui` the screens judge beside it, and
+   when the diff changes a data-access path the [persistence auditor](../wtk/references/persistence.md#persistence-audit)
+   in the same turn as the Verifier. The builder reports and stops; verification is
    never optional, delayed for another prompt, or self-authored.
 5. The declared profile is a floor. Its report names the profile and `validate_verification.py` must
    exit 0. An approved spec authorizes local edits and commits only; push, deploy, and production

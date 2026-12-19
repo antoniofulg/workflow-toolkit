@@ -29,11 +29,11 @@ sources:
   - id: review-rounds
     resource: ../../../.agents/skills/wtk/references/review-rounds.md
     title: Review Rounds — filed issues and Minor batches
-    last_modified: 2026-12-14
+    last_modified: 2026-12-19
   - id: agent-selection
     resource: ../../../.agents/skills/wtk/references/agent-selection.md
     title: Agent selection — dispatch without asking
-    last_modified: 2026-12-15
+    last_modified: 2026-12-19
 ---
 
 # Fix verification

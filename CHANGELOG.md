@@ -4,6 +4,25 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [8.0.0] - 2026-12-19
+
+### Added
+
+- A fresh persistence auditor measures a feature's changed data-access paths beside the Verifier and
+  writes `persistence-audit.md`; `wtk/references/persistence.md` is the one home for the catalog,
+  the builder rules moved out of `test-contract.md` and the audit protocol.
+- From this release, every Lean verification report requires the `**Persistence audit**:` line, naming
+  `persistence-audit.md` or `n/a - <reason>`; `validate_verification.py` exits 1 on a report without
+  it. Add the line to a report written before this change.
+- The optional `persistence` key in `## wtk-settings` declares the seed, query log, plan and volume
+  the auditor uses; `wtk-setup` proposes a project persistence guideline and records adopted commands.
+
+### Changed
+
+- Verifier fix rounds no longer stop at a fixed count of three. The coordinator keeps routing gaps to
+  the builder and re-verifying while each round closes gaps, and halts under the `stall_attempts`
+  rule in `review-rounds.md` only when the same gap makes no measurable progress.
+
 ## [7.1.0] - 2026-12-16
 
 ### Added

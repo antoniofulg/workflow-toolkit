@@ -53,6 +53,17 @@ that did not run is distinguishable from a step that was forgotten.
 A step whose input is absent is a line, not an investigation: no binding source, no set row, no
 `Test policy` section - say so and move to the next.
 
+## Persistence audit
+
+The coordinator records the persistence trigger and, on `fires`, dispatches the persistence auditor
+beside you in the same turn as the Verifier; the protocol and schema live in
+[persistence](../../wtk/references/persistence.md#persistence-audit).
+
+- Copy the coordinator's decision into the report's `**Persistence audit**:` line: `persistence-audit.md` or `n/a - <reason>`, and never read `persistence-audit.md` (modular file: `.checks/<feature>.persistence-audit.md`): the coordinator reads it.
+- Under `n/a`, a Verifier that finds a data-access path in the diff records a FAIL finding citing one `file:line`. When that is the only failure, the coordinator dispatches the auditor and re-verifies scoped to that finding ([re-verifying after a fix](#re-verifying-after-a-fix)).
+- Under `fires`, a Verifier that finds none records a note, and the audit stands.
+- List the `unproven` count the coordinator passes from the audit as a limit.
+
 ## 1. Check the checklist against its binding sources (`ui`)
 
 Every other step measures the code against the checklist, so a checklist that is wrong validates
@@ -210,6 +221,7 @@ Write `.checks/<feature>.verified.md`. Lead with the verdict.
 **Round**: 1 - full
 **Verifier**: independent sub-agent (author != verifier)
 **Quarantined tests**: none (or each test with its owner, cap and expiry)
+**Persistence audit**: .checks/<feature>.persistence-audit.md (or `n/a - <reason>`)
 
 ## Binding sources
 
@@ -269,8 +281,8 @@ any check without a located `file:line` all mean the work is not done.
 because it does not feel that way: a substring missing from a CTA reads as a defect, while "01 is
 a different composition" reads as feedback. The second one is the larger failure and the one that
 survives to production, so it carries a FAIL and it survives to the last round rather than
-softening into a note somewhere around round two. Route gaps back as fixes and re-verify, bounded to **three** rounds before
-escalating to the user.
+softening into a note somewhere around round two. Route gaps back as fixes and re-verify without asking, for as long as each
+round closes gaps; halt under [escalation](../../wtk/references/review-rounds.md#escalation) only when the same gap stalls.
 
 After a passing report, the coordinator runs the feature's
 [Deep Review](../../wtk/references/review-rounds.md#deep-review-on-every-feature) before QA and delivery.
@@ -279,7 +291,7 @@ After a passing report, the coordinator runs the feature's
 
 A later round is scoped by two things: **the fix's diff, and every verdict that was not PASS.**
 Anything else carries forward. Re-running a whole review to reconfirm what a fix could not have
-touched is the cost the three-round bound multiplies by three.
+touched is a cost every extra round pays again.
 
 Rerun only evidence invalidated by the fix's causal delta. Reuse other proofs after independently
 checking their tested code, transitive dependencies, fixtures, configuration and relevant runtime.

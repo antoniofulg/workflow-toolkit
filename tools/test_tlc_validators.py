@@ -99,6 +99,19 @@ def full_head(root: Path) -> str:
     return subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True, check=True).stdout.strip()
 
 
+AUDIT_LINE = "**Persistence audit**: persistence-audit.md"
+AUDIT_HOLDS = "| `src/orders.py:12` | N+1 | measured | `run orders`: 3 queries at 10 items, 3 at 100 | holds | - |"
+AUDIT_RACE = "| `src/stock.py:30` | lost update | measured | two connections, 20 runs | holds - no loss in 20 runs | - |"
+AUDIT_UNPROVEN = "| `src/report.py:8` | plan | static | no plan command | unproven - no plan command | - |"
+AUDIT_FAILS = "| `src/orders.py:12` | N+1 | measured | 3 queries at 10 items, 12 at 100 | fails - growth | `Order.includes(:lines)` |"
+AUDIT_HEADER = "| Path | Concern | Method | Evidence | Verdict | Proposed fix |\n| --- | --- | --- | --- | --- | --- |"
+
+
+def audit_text(head: str, rows: list[str], round_value: str = "1", header: str = AUDIT_HEADER) -> str:
+    return (f"# Fixture persistence audit\n\n**HEAD**: {head}\n**Round**: {round_value}\n\n{header}\n"
+            + "\n".join(rows) + "\n")
+
+
 def proof_feature(root: Path, checks: str = PROOF_CHECKS) -> Path:
     feature = root / ".specs/features/fixture"
     feature.mkdir(parents=True)
@@ -1043,6 +1056,230 @@ class WorkflowValidatorTests(unittest.TestCase):
                     if not accepted:
                         self.assertIn("there is no round 3", result.stdout)
 
+    def _audit(self, feature: Path, head: str, rows: list[str], **kwargs: str) -> Path:
+        """Name `persistence-audit.md` on the report's line and write it with `rows` at `head`."""
+        self._edit(feature, "verification.md", next(ln for ln in (feature / "verification.md").read_text(
+            encoding="utf-8").splitlines() if ln.startswith("**Persistence audit**:")), AUDIT_LINE)
+        path = feature / "persistence-audit.md"
+        path.write_text(audit_text(head, rows, **kwargs), encoding="utf-8")
+        return path
+
+    def _restamp(self, feature: Path) -> None:
+        """Point proofs.md and the report at the current HEAD, so only the audit can be stale."""
+        root = feature.parents[2]
+        short = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=root, capture_output=True, text=True,
+                               check=True).stdout.strip()
+        proofs = feature / "proofs.md"
+        proofs.write_text(re.sub(r"(?m)^\*\*HEAD\*\*: .*", f"**HEAD**: {short}", proofs.read_text(encoding="utf-8")),
+                          encoding="utf-8")
+        self._set_verified_sha(feature, full_head(root))
+
+    def test_verification_requires_persistence_audit_line(self) -> None:
+        for profile in ("light", "standard", "ui"):
+            with self.subTest(profile=profile), tempfile.TemporaryDirectory() as raw:
+                root = Path(raw)
+                feature = scaffold(root, ui=profile == "ui")
+                if profile == "light":
+                    for name in ("checks.md", "verification.md"):
+                        path = feature / name
+                        path.write_text(path.read_text(encoding="utf-8").replace("standard", "light"), encoding="utf-8")
+                accepted = run_gate(root, "validate_verification")
+                self.assertEqual(accepted.returncode, 0, accepted.stdout + accepted.stderr)
+                report = feature / "verification.md"
+                lines = report.read_text(encoding="utf-8").splitlines(keepends=True)
+                report.write_text("".join(ln for ln in lines if not ln.startswith("**Persistence audit**:")), encoding="utf-8")
+                result = run_gate(root, "validate_verification")
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn("no `**Persistence audit**:` line", result.stdout)
+
+    def test_verification_rejects_bad_persistence_audit(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            feature, head = self._verified(root)
+            self._edit(feature, "verification.md", next(ln for ln in (feature / "verification.md").read_text(
+                encoding="utf-8").splitlines() if ln.startswith("**Persistence audit**:")), AUDIT_LINE)
+            missing = run_gate(root, "validate_verification")
+            self.assertEqual(missing.returncode, 1, missing.stdout + missing.stderr)
+            self.assertIn("names persistence-audit.md but the feature has none", missing.stdout)
+            audit = feature / "persistence-audit.md"
+            cases = {
+                "no Path column": (audit_text(head, [AUDIT_HOLDS], header="| Where | Concern | Method | Evidence | Verdict | Fix |\n| --- | --- | --- | --- | --- | --- |"),
+                                   "has no table with `Path` and `Verdict` columns"),
+                "no Verdict column": (audit_text(head, [AUDIT_HOLDS], header="| Path | Concern | Method | Evidence | Result | Fix |\n| --- | --- | --- | --- | --- | --- |"),
+                                      "has no table with `Path` and `Verdict` columns"),
+                "a fails row": (audit_text(head, [AUDIT_HOLDS, AUDIT_FAILS]), "reads `fails - growth`"),
+            }
+            for title, (body, fragment) in cases.items():
+                with self.subTest(title=title):
+                    audit.write_text(body, encoding="utf-8")
+                    result = run_gate(root, "validate_verification")
+                    self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                    self.assertIn(fragment, result.stdout)
+
+    def test_persistence_audit_stale_only_for_audited_files(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            feature, head = self._verified(root)
+            self._audit(feature, head, [AUDIT_HOLDS, AUDIT_RACE])
+            (root / "docs.md").write_text("other file\n", encoding="utf-8")
+            later = commit_all(root)
+            self.assertNotEqual(later, head)
+            self._restamp(feature)
+            tolerated = run_gate(root, "validate_verification")
+            self.assertEqual(tolerated.returncode, 0, tolerated.stdout + tolerated.stderr)
+            (root / "src").mkdir()
+            (root / "src/orders.py").write_text("x = 1\n", encoding="utf-8")
+            commit_all(root)
+            self._restamp(feature)
+            stale = run_gate(root, "validate_verification")
+            self.assertEqual(stale.returncode, 1, stale.stdout + stale.stderr)
+            self.assertIn(f"persistence-audit.md audited {head}", stale.stdout)
+            self.assertIn("src/orders.py changed since", stale.stdout)
+            (feature / "persistence-audit.md").write_text(audit_text("deadbee", [AUDIT_HOLDS]), encoding="utf-8")
+            unknown = run_gate(root, "validate_verification")
+            self.assertEqual(unknown.returncode, 1, unknown.stdout + unknown.stderr)
+            self.assertIn("deadbee does not resolve to a commit", unknown.stdout)
+
+    def test_persistence_audit_rejects_commit_git_cannot_diff(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            feature, head = self._verified(root)
+            self._audit(feature, head, [AUDIT_HOLDS])
+            (root / "docs.md").write_text("later\n", encoding="utf-8")
+            commit_all(root)
+            self._restamp(feature)
+            audited = subprocess.run(["git", "rev-parse", head], cwd=root, capture_output=True, text=True, check=True).stdout.strip()
+            tree = subprocess.run(["git", "rev-parse", f"{audited}^{{tree}}"], cwd=root, capture_output=True, text=True,
+                                  check=True).stdout.strip()
+            loose = root / ".git" / "objects" / tree[:2] / tree[2:]
+            self.assertTrue(loose.is_file(), "the audited tree must be a loose object")
+            loose.chmod(0o644)
+            loose.unlink()
+            resolves = subprocess.run(["git", "rev-parse", "--verify", f"{audited}^{{commit}}"], cwd=root, capture_output=True)
+            self.assertEqual(resolves.returncode, 0)
+            diffs = subprocess.run(["git", "diff", "--name-only", f"{audited}..HEAD"], cwd=root, capture_output=True)
+            self.assertNotEqual(diffs.returncode, 0)
+            result = run_gate(root, "validate_verification")
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn("git can diff against HEAD", result.stdout)
+
+    def test_persistence_audit_head_off_ancestry_follows_the_diff(self) -> None:
+        git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false"]
+        for touched, accepted in (("docs.md", True), ("src/orders.py", False)):
+            with self.subTest(touched=touched), tempfile.TemporaryDirectory() as raw:
+                root = Path(raw)
+                feature, base = self._verified(root)
+                subprocess.run(["git", "checkout", "-q", "-b", "sibling"], cwd=root, check=True)
+                (root / "docs.md").write_text("sibling\n", encoding="utf-8")
+                subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+                subprocess.run([*git, "commit", "-q", "-m", "docs: sibling"], cwd=root, check=True)
+                sibling = full_head(root)
+                subprocess.run(["git", "checkout", "-q", "-"], cwd=root, check=True)
+                if touched != "docs.md":
+                    (root / "src").mkdir(exist_ok=True)
+                    (root / "src/orders.py").write_text("x = 2\n", encoding="utf-8")
+                else:
+                    (root / "other.md").write_text("other\n", encoding="utf-8")
+                subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+                subprocess.run([*git, "commit", "-q", "-m", "docs: main"], cwd=root, check=True)
+                self.assertNotEqual(subprocess.run(["git", "merge-base", "--is-ancestor", sibling, "HEAD"], cwd=root).returncode, 0)
+                self._audit(feature, sibling[:8], [AUDIT_HOLDS])
+                self._restamp(feature)
+                result = run_gate(root, "validate_verification")
+                self.assertEqual(result.returncode, 0 if accepted else 1, result.stdout + result.stderr)
+                if not accepted:
+                    self.assertIn("src/orders.py changed since", result.stdout)
+
+    def test_persistence_audit_rejects_malformed_audit(self) -> None:
+        cases = {
+            "unknown verdict": (lambda head: audit_text(head, [AUDIT_HOLDS.replace("| holds |", "| maybe |")]),
+                                "reads 'maybe' - expected holds, fails"),
+            "no rows": (lambda head: audit_text(head, []), "has no table with `Path` and `Verdict` columns and a row"),
+            "no HEAD line": (lambda head: audit_text(head, [AUDIT_HOLDS]).replace(f"**HEAD**: {head}\n", ""),
+                             "names no `**HEAD**`"),
+            "no Round line": (lambda head: audit_text(head, [AUDIT_HOLDS]).replace("**Round**: 1\n", ""),
+                              "has no `**Round**:` line"),
+            "round 4": (lambda head: audit_text(head, [AUDIT_HOLDS], round_value="4"),
+                        "`**Round**` must be 1, 2 or 3"),
+        }
+        for title, (build, fragment) in cases.items():
+            with self.subTest(title=title), tempfile.TemporaryDirectory() as raw:
+                root = Path(raw)
+                feature, head = self._verified(root)
+                self._audit(feature, head, [AUDIT_HOLDS])
+                (feature / "persistence-audit.md").write_text(build(head), encoding="utf-8")
+                result = run_gate(root, "validate_verification")
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn(fragment, result.stdout)
+
+    def test_persistence_audit_rejects_head_that_is_not_a_commit(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            feature, head = self._verified(root)
+            tree = subprocess.run(["git", "rev-parse", "HEAD^{tree}"], cwd=root, capture_output=True, text=True,
+                                  check=True).stdout.strip()
+            self._audit(feature, tree, [AUDIT_HOLDS])
+            result = run_gate(root, "validate_verification")
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn(f"{tree} does not resolve to a commit git can diff against HEAD", result.stdout)
+
+    def test_verification_rejects_unrecognised_persistence_audit_value(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            feature = scaffold(root)
+            report = feature / "verification.md"
+            report.write_text(re.sub(r"(?m)^\*\*Persistence audit\*\*:.*$", "**Persistence audit**: skipped",
+                                     report.read_text(encoding="utf-8")), encoding="utf-8")
+            result = run_gate(root, "validate_verification")
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn("reads 'skipped' - expected `persistence-audit.md` or `n/a - <reason>`", result.stdout)
+
+    def test_verification_rejects_audit_beside_na(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            feature, head = self._verified(root)
+            (feature / "persistence-audit.md").write_text(audit_text(head, [AUDIT_HOLDS]), encoding="utf-8")
+            result = run_gate(root, "validate_verification")
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn("persistence-audit.md exists but the line reads n/a", result.stdout)
+
+    def test_verification_accepts_clean_audit_with_unproven(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            feature, head = self._verified(root)
+            self._audit(feature, head, [AUDIT_HOLDS, AUDIT_RACE, AUDIT_UNPROVEN])
+            result = run_gate(root, "validate_verification")
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_verification_accepts_persistence_na_with_reason(self) -> None:
+        for line, accepted in (
+            ("**Persistence audit**: n/a - the diff changes no data-access path", True),
+            ("**Persistence audit**: n/a", False),
+            ("**Persistence audit**: n/a -", False),
+            ("**Persistence audit**: n/a - ", False),
+        ):
+            with self.subTest(line=line), tempfile.TemporaryDirectory() as raw:
+                root = Path(raw)
+                feature = scaffold(root)
+                report = feature / "verification.md"
+                report.write_text(re.sub(r"(?m)^\*\*Persistence audit\*\*:.*$", line, report.read_text(encoding="utf-8")),
+                                  encoding="utf-8")
+                result = run_gate(root, "validate_verification")
+                self.assertEqual(result.returncode, 0 if accepted else 1, result.stdout + result.stderr)
+                if not accepted:
+                    self.assertIn("reads n/a with no reason", result.stdout)
+
+    def test_persistence_audit_round_bounds(self) -> None:
+        for value, accepted in (("1", True), ("2", True), ("3", True), ("0", False), ("4", False), ("two", False)):
+            with self.subTest(round=value), tempfile.TemporaryDirectory() as raw:
+                root = Path(raw)
+                feature, head = self._verified(root)
+                self._audit(feature, head, [AUDIT_HOLDS], round_value=value)
+                result = run_gate(root, "validate_verification")
+                self.assertEqual(result.returncode, 0 if accepted else 1, result.stdout + result.stderr)
+                if not accepted:
+                    self.assertIn("`**Round**` must be 1, 2 or 3", result.stdout)
+
     def _edit(self, feature: Path, name: str, old: str, new: str) -> None:
         path = feature / name
         source = path.read_text(encoding="utf-8")
@@ -1378,6 +1615,16 @@ class CommitContractTests(unittest.TestCase):
             self.assertIn("check_proofs.py", owed[0])
             self.assertIn("Verifier", owed[0])
             self.assertNotIn("screens judge", owed[0])
+
+    def test_commit_owed_names_persistence_auditor(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            self._open_feature(root)
+            result = self._commit(root, "feat(wtk): add lean router")
+            owed = [line for line in result.stdout.splitlines() if "OWED" in line]
+            self.assertEqual(len(owed), 1, result.stdout)
+            self.assertIn("persistence auditor", owed[0])
+            self.assertIn("when the diff changes a data-access path", owed[0])
 
     def test_commit_names_screens_judge_when_capture_cited(self) -> None:
         with tempfile.TemporaryDirectory() as raw:

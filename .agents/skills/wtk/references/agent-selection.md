@@ -40,7 +40,7 @@ below are not a checklist: select only applicable work.
 | `exploration` | A bounded read-only trace supporting the selected phase |
 | `design` | The relevant design/UI guidance when a design is needed |
 | `implementation` | `wtk-lean` Build or `wtk-implement`; one sequential builder |
-| `verification` | A fresh non-author session; the complete feature range and every check, or a fix's diff under [fix verification](validation.md#fix-verification) |
+| `verification` | A fresh non-author session; the complete feature range and every check, or a fix's diff under [fix verification](validation.md#fix-verification); on a `fires` trigger, one fresh non-author persistence auditor in the same turn as the Verifier ([persistence](persistence.md#persistence-audit)) |
 | `qa` | One `wtk-qa-plan` or `wtk-qa-execute` phase per packet |
 | `deep_review` | `wtk-deep-review`, every feature, until `SHIP` ([review rounds](review-rounds.md#deep-review-on-every-feature)), with its existing job bounds |
 | `remediation` | Authorized fixes under the active workflow and review policy |

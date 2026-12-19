@@ -143,7 +143,8 @@ def owed(root):
             continue
         judge = " and the screens judge" if cites_capture(os.path.join(fdir, "plan.md")) else ""
         lines.append(
-            f"  OWED  {name}: run check_proofs.py {name}, then dispatch the fresh Verifier{judge}; "
+            f"  OWED  {name}: run check_proofs.py {name}, then dispatch the fresh Verifier{judge} and, "
+            f"when the diff changes a data-access path, the persistence auditor; "
             f"done when validate_verification.py {name} exits 0"
         )
     return lines

@@ -16,11 +16,11 @@ affect every area. Group the relevant material rules by area and cite each ownin
 | UI/UX and frontend | User journeys, interactions, necessary content, shared owners, states, motion, accessibility, responsive behavior and binding visual sources | Read adopted UI policies and actually available selected design/frontend guidance before screen criteria |
 | Backend and integrations | Public contracts, input validation, authority, transactions, retries, provider failures | Derive boundary outcomes and recovery requirements |
 | Architecture | Ownership, module boundaries, dependency direction, representative flows | Carry architectural constraints into criteria and source-tracing proofs |
-| Database and lifecycle | Integrity, tenancy, migration authority, retention, recovery, query efficiency (explicit projections, bounded fetches, indexes, N+1), and local query-plan (`EXPLAIN`) or seeded-volume stress commands/thresholds | Derive data, isolation, query-efficiency and local stress-proof obligations; distinguish execution authority |
+| Database and lifecycle | Integrity, tenancy, migration authority, retention, recovery, and the query-plan and seeded-volume commands and thresholds of [persistence](../../wtk/references/persistence.md) | Derive data, isolation and persistence obligations from that reference; distinguish execution authority |
 | Security and privacy | Assets, actors, trust boundaries, secrets, permissions, permitted disclosures | Apply WTK's existing security phases plus adopted project security guidance |
 | Quality and evidence | Proof layers, fixtures, browser capability, local stress/query-plan proof capability, evidence limits | Choose proofs reaching the claimed boundaries; preserve unproven outcomes |
 | Runtime and operations | Checkout/resource ownership, cleanup, observability, performance, incident recovery | Carry runtime and operational requirements into work and handoff |
-| WTK settings | Tier commands and where T2 runs, mutation command and threshold, quarantine owner and cap, QA root, compatibility and language policy, commit validator, execution-metrics opt-in, merge authority or stop-at-PR, Deep Review cadence (`deep review`), test-review scopes | Record only declared keys in one `## wtk-settings` section under [project settings](../../wtk/references/project-settings.md); absent keys keep their defaults |
+| WTK settings | Tier commands and where T2 runs, mutation command and threshold, quarantine owner and cap, QA root, compatibility and language policy, commit validator, execution-metrics opt-in, merge authority or stop-at-PR, Deep Review cadence (`deep review`), test-review scopes, persistence audit commands (`persistence`) | Record only declared keys in one `## wtk-settings` section under [project settings](../../wtk/references/project-settings.md); absent keys keep their defaults |
 | Agent workflow | Source precedence, roles, phase/concern routing, tool authority | Bind actual available skills to explicit planning/build/checking responsibilities |
 
 ## Small baseline to propose
@@ -31,7 +31,9 @@ Adapt only relevant proposals; none becomes binding through inspection alone:
   composition, and make transitions purposeful and accessible. The conditional loading contract is
   in [project requirements](../../wtk/references/project-requirements.md#when-content-shaped-loading-is-adopted).
 - Define public contracts, boundary validation, caller authority and recoverable failure/retry behavior.
-- Define integrity, isolation, query-efficiency (explicit columns, bounded results, indexes for new filter/sort/join paths, no N+1) and lifecycle requirements for affected persistence, plus a local query-plan or seeded-volume stress check run before verification when applicable.
+- Define integrity, isolation and lifecycle requirements for affected persistence, with the rules of [persistence](../../wtk/references/persistence.md).
+- Read the database engine, data-access library and test runner from the repository and propose a project-owned persistence guideline naming the project's concrete commands to create a disposable test database, seed it, capture issued statements, read a query plan, and build an index without blocking writes.
+- Write no guideline and no `persistence` setting unless the user adopts the proposal; on adoption, write the guideline in the project's owning guidance location and its commands under the `persistence` key of [project settings](../../wtk/references/project-settings.md).
 - Name proportionate evidence for each adopted outcome and keep diagnostics free of secrets.
 - Set branching, delivery/deployment authority and checkout runtime ownership/cleanup expectations.
 

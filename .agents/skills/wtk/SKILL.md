@@ -4,7 +4,7 @@ description: Choose a Workflow Toolkit route for a goal, fix, or workflow questi
 license: CC-BY-4.0
 metadata:
   author: Antonio Fulgêncio
-  version: '7.1.0'
+  version: '8.0.0'
 ---
 
 # Workflow Toolkit
@@ -45,6 +45,7 @@ a new session resolves its own applicable sources.
 | Plan, implement, refactor, or review code | [Code reuse and ownership](references/code-reuse.md) |
 | Security surface, abuse case, or untrusted external input | [Security boundary](references/security.md) |
 | Screen, interaction, or visual reference | [UI/UX surface map](references/ui-ux.md) and [front-end organization](references/frontend.md) |
+| Change to a query, schema, transaction or job | [Persistence](references/persistence.md) |
 | Domain boundary or dependency direction | [Modeling](references/modeling.md) |
 | Add or change a public surface — route, CLI verb, config key, export | [Public surface contract](references/dx.md) |
 | Choose checks or reuse evidence | [Validation](references/validation.md) |

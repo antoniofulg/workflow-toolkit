@@ -4,7 +4,7 @@ description: 'Implement approved modular work from a `.tasks` source into a `.ch
 license: CC-BY-4.0
 metadata:
   author: Tech Leads Club - github.com/tech-leads-club
-  version: '7.1.0'
+  version: '8.0.0'
 ---
 
 # TLC Implement
@@ -111,8 +111,10 @@ handoff reference above.
 ## Verify
 
 After the feature's last batch, the coordinator dispatches one fresh Verifier over the complete
-feature range with every check. The builder reports and stops; it never dispatches verification or
-writes the final verdict. See [verify.md](references/verify.md).
+feature range with every check, and, when the diff changes a data-access path, the
+[persistence auditor](../wtk/references/persistence.md#persistence-audit) in the same turn as the
+Verifier. The builder reports and stops; it never dispatches verification or writes the final
+verdict. See [verify.md](references/verify.md).
 
 ## Knowledge chain
 

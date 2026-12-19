@@ -78,6 +78,17 @@ section is what makes "skipped" distinguishable from "forgotten".
 A step whose input is absent is a line, not an investigation: no binding source, no set row, no
 `Test policy` section - say so in the section and move on.
 
+## Persistence audit
+
+The coordinator records the persistence trigger and, on `fires`, dispatches the persistence auditor
+beside you in the same turn as the Verifier; the protocol and schema live in
+[persistence](../../wtk/references/persistence.md#persistence-audit).
+
+- Copy the coordinator's decision into the report's `**Persistence audit**:` line: `persistence-audit.md` or `n/a - <reason>`, and never read `persistence-audit.md`: the gate reads it.
+- Under `n/a`, a Verifier that finds a data-access path in the diff records a FAIL finding citing one `file:line`. When that is the only failure, the coordinator dispatches the auditor and re-verifies scoped to that finding.
+- Under `fires`, a Verifier that finds none records a note, and the audit stands.
+- List the `unproven` count the coordinator passes from the audit as a limit.
+
 ## 1. Check the checks against their binding sources (`ui`)
 
 Every other step measures the code against the checks, so a check that is wrong validates cleanly
@@ -223,6 +234,7 @@ verified_sha: <full sha>
 **Round**: 1 - full
 **Verifier**: independent sub-agent (author != verifier)
 **Quarantined tests**: none (or each test with its owner, cap and expiry)
+**Persistence audit**: persistence-audit.md (or `n/a - <reason>`)
 
 ## Binding sources
 
@@ -317,8 +329,9 @@ it does not feel that way: a missing substring in a CTA reads as a defect while 
 different composition" reads as feedback. The second is the larger failure and the one that survives
 to production, so it carries a FAIL to the last round rather than softening into a note.
 
-Route gaps back to an implementer as fix work and re-verify, bounded to **three** rounds before
-escalating to the user.
+Route gaps back to an implementer as fix work and re-verify without asking, for as long as each round
+closes gaps; halt under [escalation](../../wtk/references/review-rounds.md#escalation) only when the
+same gap stalls. A `fails` row in `persistence-audit.md` routes back the same way.
 
 After a passing report, the coordinator runs the feature's
 [Deep Review](../../wtk/references/review-rounds.md#deep-review-on-every-feature) before QA and delivery.
@@ -327,7 +340,7 @@ After a passing report, the coordinator runs the feature's
 
 A later round is scoped by two things: **the fix's diff, and every verdict that was not PASS.**
 Anything else carries forward. Re-running the whole review to reconfirm what a fix could not have
-touched is the cost the three-round bound multiplies by three.
+touched is a cost every extra round pays again.
 
 Rerun only evidence invalidated by the fix's causal delta. Reuse other proofs after independently
 checking their tested code, transitive dependencies, fixtures, configuration and relevant runtime.

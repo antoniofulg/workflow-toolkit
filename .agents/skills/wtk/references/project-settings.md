@@ -22,6 +22,7 @@ optional; an absent key takes the default shown. The Lean `profile` stays under 
 - deep review: on demand
 - test-review scopes: billing page = `src/billing/`, `tests/billing/`
 - test-audit: logs `<CI run log source>`; summary `<runner summary format>`; component `<path>` · integration `<path>` · e2e `<path>`; lanes `<shard layout, workers>`
+- persistence: seed `<command>`; query log `<method>`; plan `<command>`; volume <rows per table>
 ```
 
 | Key | Used by | Default when absent |
@@ -37,3 +38,4 @@ optional; an absent key takes the default shown. The Lean `profile` stays under 
 | `deep review` | [Review rounds](review-rounds.md#deep-review-on-every-feature), `wtk-ship` | `every feature`: Deep Review runs on every feature until `SHIP`. `on demand` runs it only when invoked. Ask about any other value and read it as `every feature` until answered |
 | `test-review scopes` | `wtk-test-review`, `wtk-test-audit` | Scope paths found by tracing the code |
 | `test-audit` | `wtk-test-audit` | The hosting provider's run logs, the runner's own summary, test roots traced from the code, one lane |
+| `persistence` | [Persistence audit](persistence.md#persistence-audit), `wtk-setup` | The stack's own test database, fixtures and query log; 10,000 rows per touched table; a probe with no available capability yields `unproven` rows |

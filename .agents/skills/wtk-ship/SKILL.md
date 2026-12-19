@@ -3,7 +3,7 @@ name: wtk-ship
 description: Ship a proven feature through verification, local gates, lifecycle closeout, and authorized branch delivery. Use when asked to ship a proven feature; not unverified work, deploys or releases.
 argument-hint: "[the work, in your own words]"
 metadata:
-  version: '7.1.0'
+  version: '8.0.0'
 ---
 
 # Workflow Toolkit Ship
@@ -44,7 +44,9 @@ when a feature snapshot is required. Delegation follows
 2. Promote durable decisions, lessons, product promises, architecture rules, and QA evidence to
    their owning stores, and commit the promotions. Promotion is semantic work; do not invent an
    automatic knowledge merger. Recheck any verification inputs invalidated by those commits before
-   proceeding (under the `ui` profile, `screens.md` must match the committed `HEAD`).
+   proceeding (under the `ui` profile, `screens.md` must match the committed `HEAD`;
+   promotion commits invalidate `persistence-audit.md` when one changes a file its `Path` column
+   names or adds a data-access path, and the auditor runs again for those rows).
 3. Apply incremental impact selection from `.agents/skills/wtk/references/validation.md`, including merges from main.
    Run invalidated proofs and reuse valid evidence; a full gate needs that reference's trigger or an
    explicit human request. Run selected `wtk-deep-review`, security, UI and QA procedures only for
@@ -87,7 +89,8 @@ separately authorized.
 **Merge-readiness recheck.** Immediately before the merge, confirm on the merge head:
 [T2](../wtk/references/validation.md#test-tiers) (full e2e) green wherever the project runs it (CI
 or local), plus the project's required checks. Report the quarantined tests named in the
-verification report alongside the result.
+verification report alongside the result. List each `unproven` row of `persistence-audit.md` in
+the delivery notes.
 
 If required readiness evidence is missing, name the affected scope and required check. A builder
 never certifies its own work; feature verification uses a fresh agent over the complete feature
