@@ -1042,19 +1042,17 @@ class WorkflowValidatorTests(unittest.TestCase):
                     self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
                     self.assertIn(fragment, result.stdout)
 
-    def test_verification_rejects_third_screens_round(self) -> None:
+    def test_verification_accepts_later_screens_rounds(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
             root = Path(raw)
             feature = scaffold(root, ui=True)
             screens = feature / "screens.md"
             original = screens.read_text(encoding="utf-8")
-            for round_number, accepted in ((1, True), (2, True), (3, False)):
+            for round_number in (1, 2, 3, 7):
                 with self.subTest(round=round_number):
                     screens.write_text(original.replace("**Round**: 1", f"**Round**: {round_number}"), encoding="utf-8")
                     result = run_gate(root, "validate_verification")
-                    self.assertEqual(result.returncode, 0 if accepted else 1, result.stdout + result.stderr)
-                    if not accepted:
-                        self.assertIn("there is no round 3", result.stdout)
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def _audit(self, feature: Path, head: str, rows: list[str], **kwargs: str) -> Path:
         """Name `persistence-audit.md` on the report's line and write it with `rows` at `head`."""
@@ -1199,8 +1197,8 @@ class WorkflowValidatorTests(unittest.TestCase):
                              "names no `**HEAD**`"),
             "no Round line": (lambda head: audit_text(head, [AUDIT_HOLDS]).replace("**Round**: 1\n", ""),
                               "has no `**Round**:` line"),
-            "round 4": (lambda head: audit_text(head, [AUDIT_HOLDS], round_value="4"),
-                        "`**Round**` must be 1, 2 or 3"),
+            "round 0": (lambda head: audit_text(head, [AUDIT_HOLDS], round_value="0"),
+                        "`**Round**` must be a whole number from 1"),
         }
         for title, (build, fragment) in cases.items():
             with self.subTest(title=title), tempfile.TemporaryDirectory() as raw:
@@ -1270,7 +1268,8 @@ class WorkflowValidatorTests(unittest.TestCase):
                     self.assertIn("reads n/a with no reason", result.stdout)
 
     def test_persistence_audit_round_bounds(self) -> None:
-        for value, accepted in (("1", True), ("2", True), ("3", True), ("0", False), ("4", False), ("two", False)):
+        for value, accepted in (("1", True), ("2", True), ("3", True), ("4", True), ("12", True),
+                                ("0", False), ("-1", False), ("two", False)):
             with self.subTest(round=value), tempfile.TemporaryDirectory() as raw:
                 root = Path(raw)
                 feature, head = self._verified(root)
@@ -1278,7 +1277,7 @@ class WorkflowValidatorTests(unittest.TestCase):
                 result = run_gate(root, "validate_verification")
                 self.assertEqual(result.returncode, 0 if accepted else 1, result.stdout + result.stderr)
                 if not accepted:
-                    self.assertIn("`**Round**` must be 1, 2 or 3", result.stdout)
+                    self.assertIn("`**Round**` must be a whole number from 1", result.stdout)
 
     def _edit(self, feature: Path, name: str, old: str, new: str) -> None:
         path = feature / name

@@ -1,10 +1,10 @@
 ---
 type: Decision
 title: Persistence audit beside the Verifier
-description: A feature that changes a data-access path gets a fresh persistence auditor in the Verifier's turn; the auditor only finds and measures, the implementer fixes, and Verifier fix rounds halt on a stall instead of a count.
+description: A feature that changes a data-access path gets a fresh persistence auditor in the Verifier's turn; the auditor only finds and measures, the implementer fixes, and fix rounds of the Verifier, the auditor and the screens judge halt on a stall instead of a count.
 tags: [persistence, verification, audit, fix-rounds]
 status: stable
-generated: { by: claude/fable-5.2, at: 2026-12-19T21:00:00Z }
+generated: { by: claude/fable-5.2, at: 2026-12-19T23:00:00Z }
 sources:
   - id: maintainer
     resource: ../../raw/2026-12-19-persistence-audit-and-stall-bound.md
@@ -29,6 +29,14 @@ sources:
   - id: plan
     resource: git:f24bb6917b871305969603c958b709350a1b06df:.specs/features/persistence-audit/plan.md
     title: Approved plan — Landing alternatives and criterion 29
+    last_modified: 2026-12-19
+  - id: judges
+    resource: ../../raw/2026-12-19-stall-rule-for-judges.md
+    title: Maintainer decision to bound the auditor and the screens judge by the stall rule
+    last_modified: 2026-12-19
+  - id: ui-ux
+    resource: ../../../.agents/skills/wtk/references/ui-ux.md
+    title: UI/UX — screens judge, later rounds
     last_modified: 2026-12-19
   - id: settings
     resource: ../../../.agents/skills/wtk/references/project-settings.md
@@ -84,7 +92,9 @@ progress.[^review-rounds] It is consistent with
 [workflow optimization priorities](/decisions/workflow-optimization-priorities.md), which counts
 avoidable interruptions as cost and keeps required checks.
 
-Two counts were left unchanged: the audit's `**Round**` stops at 3 and the screens judge at 2.[^maintainer]
+Release 8.0.0 left two counts: the audit stopped at round 3 and the screens judge at round 2.[^maintainer]
+The maintainer then removed both, so the auditor and the screens judge follow the same stall
+rule,[^judges] stated in each judge's rounds rule.[^persistence][^ui-ux]
 
 ## Open
 
@@ -97,4 +107,6 @@ rounds features need.[^maintainer]
 [^review-rounds]: The `## Escalation` section.
 [^gate]: `_audit_stale`: stale when the diff from the audited commit names an audited file, or when the audited commit does not resolve to a commit git can diff against `HEAD`.
 [^plan]: Problem, Flow, Impact, `Landing` doors 1 to 4 with rejected alternatives, `Out of scope`, criterion 29 and the plan review receipt (B-002, N-001).
+[^judges]: The decision to remove both counts and its reason.
+[^ui-ux]: The screens judge's `Later rounds` rule.
 [^settings]: The `persistence` key and its default.

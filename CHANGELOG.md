@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Changed
+
+- Persistence-audit and screens-judge fix rounds halt on the stall rule in `review-rounds.md#escalation`
+  instead of a fixed count; `validate_verification.py` accepts any `**Round**` from 1 in
+  `persistence-audit.md` and `screens.md`.
+
 ## [8.0.0] - 2026-12-19
 
 ### Added

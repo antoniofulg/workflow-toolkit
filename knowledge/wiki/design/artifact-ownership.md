@@ -30,7 +30,7 @@ sources:
   - id: discovery
     resource: ../../../.agents/skills/wtk-discover/SKILL.md
     title: WTK discovery — product framing and technical shape
-    last_modified: 2026-12-16
+    last_modified: 2026-12-19
   - id: tlc-prd
     resource: https://github.com/tech-leads-club/agent-skills/blob/main/packages/skills-catalog/skills/%28development%29/tlc-prd/SKILL.md
     title: TLC PRD
