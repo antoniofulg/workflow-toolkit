@@ -1176,6 +1176,8 @@ class WorkflowValidatorTests(unittest.TestCase):
                              "names no `**HEAD**`"),
             "no Round line": (lambda head: audit_text(head, [AUDIT_HOLDS]).replace("**Round**: 1\n", ""),
                               "has no `**Round**:` line"),
+            "round 4": (lambda head: audit_text(head, [AUDIT_HOLDS], round_value="4"),
+                        "`**Round**` must be 1, 2 or 3"),
         }
         for title, (build, fragment) in cases.items():
             with self.subTest(title=title), tempfile.TemporaryDirectory() as raw:
@@ -1186,6 +1188,17 @@ class WorkflowValidatorTests(unittest.TestCase):
                 result = run_gate(root, "validate_verification")
                 self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
                 self.assertIn(fragment, result.stdout)
+
+    def test_persistence_audit_rejects_head_that_is_not_a_commit(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            feature, head = self._verified(root)
+            tree = subprocess.run(["git", "rev-parse", "HEAD^{tree}"], cwd=root, capture_output=True, text=True,
+                                  check=True).stdout.strip()
+            self._audit(feature, tree, [AUDIT_HOLDS])
+            result = run_gate(root, "validate_verification")
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn(f"{tree} does not resolve to a commit git can diff against HEAD", result.stdout)
 
     def test_verification_rejects_unrecognised_persistence_audit_value(self) -> None:
         with tempfile.TemporaryDirectory() as raw:

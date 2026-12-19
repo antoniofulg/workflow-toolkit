@@ -296,14 +296,14 @@ def _audit_stale(fdir, name, judged, paths):
     if not _git_head(fdir):
         return None
     resolved = _git(fdir, "rev-parse", "--verify", "--quiet", f"{judged}^{{commit}}")
-    if not resolved or resolved.returncode != 0:
-        return f"{name}: persistence-audit.md {judged} does not resolve to a commit - the auditor writes the commit it ran at"
     head = _git(fdir, "rev-parse", "HEAD")
-    if head.stdout.strip() == resolved.stdout.strip():
+    sha = resolved.stdout.strip() if resolved and resolved.returncode == 0 else ""
+    diff = _git(fdir, "diff", "--name-only", "--no-renames", "--relative", f"{sha}..HEAD") if sha else None
+    if not sha or not head or head.returncode != 0 or not diff or diff.returncode != 0:
+        return (f"{name}: persistence-audit.md {judged} does not resolve to a commit git can diff against HEAD - "
+                f"the auditor writes the commit it ran at")
+    if head.stdout.strip() == sha:
         return None
-    diff = _git(fdir, "diff", "--name-only", "--no-renames", "--relative", f"{resolved.stdout.strip()}..HEAD")
-    if not diff or diff.returncode != 0:
-        return f"{name}: persistence-audit.md audited {judged}, and git cannot diff it against HEAD - the auditor runs again"
     hit = [path for path in diff.stdout.splitlines() if path.strip() in paths]
     if hit:
         return (f"{name}: persistence-audit.md audited {judged} and HEAD is {_git_head(fdir)}, and "
