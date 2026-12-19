@@ -1053,6 +1053,11 @@ class WorkflowValidatorTests(unittest.TestCase):
                     screens.write_text(original.replace("**Round**: 1", f"**Round**: {round_number}"), encoding="utf-8")
                     result = run_gate(root, "validate_verification")
                     self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            with self.subTest(round=0):
+                screens.write_text(original.replace("**Round**: 1", "**Round**: 0"), encoding="utf-8")
+                result = run_gate(root, "validate_verification")
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn("`**Round**` must be a whole number from 1", result.stdout)
 
     def _audit(self, feature: Path, head: str, rows: list[str], **kwargs: str) -> Path:
         """Name `persistence-audit.md` on the report's line and write it with `rows` at `head`."""

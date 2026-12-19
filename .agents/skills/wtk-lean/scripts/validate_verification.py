@@ -257,7 +257,7 @@ def _verified_sha_errors(fdir, name, text):
 
 
 def _screens_errors(fdir, name):
-    """screens.md is the screens judge's verdict: it must exist, match, be round 1 or 2, and be current."""
+    """screens.md is the screens judge's verdict: it must exist, match, be a round from 1, and be current."""
     path = os.path.join(fdir, "screens.md")
     if not os.path.isfile(path):
         return [f"{name}: profile is ui but there is no screens.md - a fresh screens judge compares each "
@@ -268,6 +268,8 @@ def _screens_errors(fdir, name):
     rounds = [int(m[1]) for m in (ROUND_RE.match(ln.strip()) for ln in lines) if m]
     if not rounds:
         errors.append(f"{name}: screens.md has no `**Round**:` line - the judge writes 1, and a later round after a fix")
+    elif rounds[0] < 1:
+        errors.append(f"{name}: screens.md reads `**Round**: {rounds[0]}` - `**Round**` must be a whole number from 1")
     judged = next((m[1] for m in (JUDGED_HEAD_RE.match(ln.strip()) for ln in lines) if m), None)
     if not judged:
         errors.append(f"{name}: screens.md names no `**HEAD**` - the judge writes the commit it judged")
