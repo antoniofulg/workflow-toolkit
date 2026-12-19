@@ -37,7 +37,7 @@ sources:
   - id: toolkit-router
     resource: ../../../.agents/skills/wtk/SKILL.md
     title: Workflow Toolkit route contract
-    last_modified: 2026-12-16
+    last_modified: 2026-12-19
   - id: artifact-lifecycle
     resource: ../../../.agents/skills/wtk/references/artifacts.md
     title: Artifact Lifecycle
