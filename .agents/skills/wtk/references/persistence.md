@@ -74,3 +74,31 @@ proof that settles it. The catalog names no tool: the project's own commands run
 ## Persistence audit
 
 A fresh non-author persistence auditor measures the changed data-access paths beside the Verifier.
+It finds; the builder fixes.
+
+- **Trigger:** the coordinator decides it from `<feature base>..HEAD`, on the Lean and modular routes and under every profile. It `fires` when the diff holds a data-access path: a changed query, schema or migration, transaction boundary, writing job, read over a collection, or a new caller of existing data access inside a loop. Otherwise the decision is `n/a - <reason>`.
+- **Record:** the coordinator writes `fires` with the matching files, or `n/a - <reason>`, in the dispatch record ([context recovery](context-handoff.md#record-dispatch-and-reconcile-ownership)) and passes it in both briefs.
+- **Dispatch:** on `fires`, the coordinator sends one fresh non-author auditor in the same turn as the Verifier, under the `verification` stage ([agent selection](agent-selection.md)). On `n/a`, it dispatches none.
+- **Isolation:** the auditor writes only `persistence-audit.md` in the feature directory and keeps throwaway scripts outside the repository. It shows the same `git status --porcelain` output before and after its run.
+- **Database:** every probe runs against a disposable database that the running app and the Verifier do not use. The auditor records its ownership, arms cleanup before startup and reports residue ([runtime lifecycle](runtime-lifecycle.md)).
+- **Rows:** one row per changed data-access path and applicable catalog concern, the path as `file:line`.
+- **Method:** `measured` (a probe ran), `plan` (a query plan was read), `static` (code read only).
+- **Verdict:** `holds`, `fails - <category>` or `unproven - <missing capability>`. Every `holds` row with `measured` or `plan` gives the command and the observed values: both query counts, the plan line, or the number of concurrent runs.
+- **`fails` categories:** `growth`, `plan`, `race`, `duplicate`, `overfetch`, `atomicity`, `unbounded`, `duration`, `lock`, `migration`, `idempotency`.
+- **Proposed fix:** each `fails` row names a proposed fix as a literal index definition, query shape, lock or constraint.
+
+```markdown
+# <Feature> persistence audit
+
+**HEAD**: <short sha the probes ran at>
+**Round**: 1
+
+| Path | Concern | Method | Evidence | Verdict | Proposed fix |
+| --- | --- | --- | --- | --- | --- |
+| `app/orders.rb:42` | N+1 | measured | `<command>`: 3 queries at 10 items, 3 at 100 | holds | - |
+```
+
+- **Growth probe:** where a changed path returns or iterates a collection, count its queries with 10 and with 100 driving items, both within any page or batch cap. One query per added item is `fails - growth`; a count that rises only per batch `holds`, with the batch size recorded.
+- **Plan probe:** where a changed path adds or alters a filter, sort or join predicate, read the query plan with 10,000 rows per touched table and refreshed statistics. A whole-table read or a sort with no index for a predicate matching under 10% of rows is `fails - plan`; at 10% or more it `holds`, with the measured selectivity recorded.
+- **Contention probe:** where a changed path reads a record then writes it, or checks for a row then inserts it, run two executions on separate connections with both reads forced before either write. A lost write or a duplicate row is `fails - race`. Where the interleaving cannot be forced, run the pair 20 times and record a clean result as `holds - no loss in 20 runs`.
+- **Unproven:** with no way to run a probe (no query log, plan command or second connection, or a store with no query plan), mark the rows `unproven - <missing capability>`, still complete the `static` read of every catalog heading and install nothing.

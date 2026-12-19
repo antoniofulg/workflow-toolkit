@@ -619,6 +619,79 @@ def test_persistence_links_replace_restatements() -> None:
     assert owns("wtk-setup/references/interview.md", "| Database and lifecycle |", "persistence.md")
 
 
+AUDIT = "Persistence audit"
+FAIL_CATEGORIES = ("growth", "plan", "race", "duplicate", "overfetch", "atomicity", "unbounded", "duration", "lock",
+                   "migration", "idempotency")
+
+
+def test_persistence_trigger_owned_by_coordinator() -> None:
+    assert owns_in(PERSISTENCE, AUDIT, "**Trigger:**", "coordinator decides", "`<feature base>..HEAD`")
+    assert owns_in(PERSISTENCE, AUDIT, "data-access path", "changed query, schema or migration",
+                   "transaction boundary", "writing job", "read over a collection", "new caller of existing data access inside a loop")
+    assert owns_in(PERSISTENCE, AUDIT, "`fires`", "matching files", "`n/a - <reason>`", "dispatch record")
+    assert owns_in(PERSISTENCE, AUDIT, "[context recovery](context-handoff.md#record-dispatch-and-reconcile-ownership)")
+    assert owns_in(PERSISTENCE, AUDIT, "Lean and modular routes", "every profile")
+
+
+def test_persistence_auditor_dispatch() -> None:
+    assert owns_in(PERSISTENCE, AUDIT, "`fires`", "one fresh non-author auditor", "same turn as the Verifier",
+                   "`verification` stage")
+    assert owns_in(PERSISTENCE, AUDIT, "`n/a`", "dispatches none")
+
+
+def test_persistence_auditor_isolation() -> None:
+    assert owns_in(PERSISTENCE, AUDIT, "writes only `persistence-audit.md`")
+    assert owns_in(PERSISTENCE, AUDIT, "throwaway scripts outside the repository")
+    assert owns_in(PERSISTENCE, AUDIT, "same `git status --porcelain`", "before and after")
+    assert owns_in(PERSISTENCE, AUDIT, "disposable database", "the running app and the Verifier do not use")
+    assert owns_in(PERSISTENCE, AUDIT, "records its ownership", "arms cleanup before startup", "reports residue",
+                   "[runtime lifecycle](runtime-lifecycle.md)")
+
+
+def test_persistence_audit_row_schema() -> None:
+    assert owns_in(PERSISTENCE, AUDIT, "**HEAD**: <short sha", "**Round**: 1")
+    assert owns_in(PERSISTENCE, AUDIT, "| Path | Concern | Method | Evidence | Verdict | Proposed fix |")
+    for method in ("measured", "plan", "static"):
+        assert owns_in(PERSISTENCE, AUDIT, "**Method:**", f"`{method}`"), method
+    assert owns_in(PERSISTENCE, AUDIT, "**Verdict:**", "`holds`", "`fails - <category>`", "`unproven - <missing capability>`")
+    for category in FAIL_CATEGORIES:
+        assert owns_in(PERSISTENCE, AUDIT, "**`fails` categories:**", f"`{category}`"), category
+    assert owns_in(PERSISTENCE, AUDIT, "`holds` row with `measured` or `plan`", "the command and the observed values",
+                   "both query counts", "the plan line", "number of concurrent runs")
+
+
+def test_persistence_growth_probe() -> None:
+    assert owns_in(PERSISTENCE, AUDIT, "**Growth probe:**", "10 and with 100 driving items", "within any page or batch cap")
+    assert owns_in(PERSISTENCE, AUDIT, "**Growth probe:**", "`fails - growth`", "query per added item")
+    assert owns_in(PERSISTENCE, AUDIT, "**Growth probe:**", "only per batch", "`holds`", "batch size recorded")
+
+
+def test_persistence_plan_probe() -> None:
+    assert owns_in(PERSISTENCE, AUDIT, "**Plan probe:**", "10,000 rows per touched table", "refreshed statistics")
+    assert owns_in(PERSISTENCE, AUDIT, "**Plan probe:**", "whole-table read", "sort with no index", "under 10% of rows",
+                   "`fails - plan`")
+    assert owns_in(PERSISTENCE, AUDIT, "**Plan probe:**", "10% or more", "`holds`", "measured selectivity")
+
+
+def test_persistence_race_probe() -> None:
+    assert owns_in(PERSISTENCE, AUDIT, "**Contention probe:**", "two executions on separate connections",
+                   "both reads forced before either write")
+    assert owns_in(PERSISTENCE, AUDIT, "**Contention probe:**", "lost write", "duplicate row", "`fails - race`")
+    assert owns_in(PERSISTENCE, AUDIT, "**Contention probe:**", "cannot be forced", "20 times",
+                   "`holds - no loss in 20 runs`")
+
+
+def test_persistence_unproven_rule() -> None:
+    assert owns_in(PERSISTENCE, AUDIT, "**Unproven:**", "`unproven - <missing capability>`")
+    assert owns_in(PERSISTENCE, AUDIT, "**Unproven:**", "`static` read of every catalog heading")
+    assert owns_in(PERSISTENCE, AUDIT, "**Unproven:**", "install nothing")
+
+
+def test_persistence_fails_row_names_fix() -> None:
+    assert owns_in(PERSISTENCE, AUDIT, "each `fails` row", "proposed fix", "literal index definition", "query shape",
+                   "lock or constraint")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("-k", dest="pattern")
