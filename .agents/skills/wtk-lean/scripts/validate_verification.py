@@ -301,10 +301,9 @@ def _audit_stale(fdir, name, judged, paths):
     head = _git(fdir, "rev-parse", "HEAD")
     if head.stdout.strip() == resolved.stdout.strip():
         return None
-    ancestor = _git(fdir, "merge-base", "--is-ancestor", resolved.stdout.strip(), "HEAD")
     diff = _git(fdir, "diff", "--name-only", "--no-renames", "--relative", f"{resolved.stdout.strip()}..HEAD")
-    if not ancestor or ancestor.returncode != 0 or not diff or diff.returncode != 0:
-        return f"{name}: persistence-audit.md audited {judged}, which is not an ancestor of HEAD - the auditor runs again"
+    if not diff or diff.returncode != 0:
+        return f"{name}: persistence-audit.md audited {judged}, and git cannot diff it against HEAD - the auditor runs again"
     hit = [path for path in diff.stdout.splitlines() if path.strip() in paths]
     if hit:
         return (f"{name}: persistence-audit.md audited {judged} and HEAD is {_git_head(fdir)}, and "

@@ -1140,6 +1140,64 @@ class WorkflowValidatorTests(unittest.TestCase):
             self.assertEqual(unknown.returncode, 1, unknown.stdout + unknown.stderr)
             self.assertIn("deadbee does not resolve to a commit", unknown.stdout)
 
+    def test_persistence_audit_head_off_ancestry_follows_the_diff(self) -> None:
+        git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false"]
+        for touched, accepted in (("docs.md", True), ("src/orders.py", False)):
+            with self.subTest(touched=touched), tempfile.TemporaryDirectory() as raw:
+                root = Path(raw)
+                feature, base = self._verified(root)
+                subprocess.run(["git", "checkout", "-q", "-b", "sibling"], cwd=root, check=True)
+                (root / "docs.md").write_text("sibling\n", encoding="utf-8")
+                subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+                subprocess.run([*git, "commit", "-q", "-m", "docs: sibling"], cwd=root, check=True)
+                sibling = full_head(root)
+                subprocess.run(["git", "checkout", "-q", "-"], cwd=root, check=True)
+                if touched != "docs.md":
+                    (root / "src").mkdir(exist_ok=True)
+                    (root / "src/orders.py").write_text("x = 2\n", encoding="utf-8")
+                else:
+                    (root / "other.md").write_text("other\n", encoding="utf-8")
+                subprocess.run(["git", "add", "-A"], cwd=root, check=True)
+                subprocess.run([*git, "commit", "-q", "-m", "docs: main"], cwd=root, check=True)
+                self.assertNotEqual(subprocess.run(["git", "merge-base", "--is-ancestor", sibling, "HEAD"], cwd=root).returncode, 0)
+                self._audit(feature, sibling[:8], [AUDIT_HOLDS])
+                self._restamp(feature)
+                result = run_gate(root, "validate_verification")
+                self.assertEqual(result.returncode, 0 if accepted else 1, result.stdout + result.stderr)
+                if not accepted:
+                    self.assertIn("src/orders.py changed since", result.stdout)
+
+    def test_persistence_audit_rejects_malformed_audit(self) -> None:
+        cases = {
+            "unknown verdict": (lambda head: audit_text(head, [AUDIT_HOLDS.replace("| holds |", "| maybe |")]),
+                                "reads 'maybe' - expected holds, fails"),
+            "no rows": (lambda head: audit_text(head, []), "has no table with `Path` and `Verdict` columns and a row"),
+            "no HEAD line": (lambda head: audit_text(head, [AUDIT_HOLDS]).replace(f"**HEAD**: {head}\n", ""),
+                             "names no `**HEAD**`"),
+            "no Round line": (lambda head: audit_text(head, [AUDIT_HOLDS]).replace("**Round**: 1\n", ""),
+                              "has no `**Round**:` line"),
+        }
+        for title, (build, fragment) in cases.items():
+            with self.subTest(title=title), tempfile.TemporaryDirectory() as raw:
+                root = Path(raw)
+                feature, head = self._verified(root)
+                self._audit(feature, head, [AUDIT_HOLDS])
+                (feature / "persistence-audit.md").write_text(build(head), encoding="utf-8")
+                result = run_gate(root, "validate_verification")
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn(fragment, result.stdout)
+
+    def test_verification_rejects_unrecognised_persistence_audit_value(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            feature = scaffold(root)
+            report = feature / "verification.md"
+            report.write_text(re.sub(r"(?m)^\*\*Persistence audit\*\*:.*$", "**Persistence audit**: skipped",
+                                     report.read_text(encoding="utf-8")), encoding="utf-8")
+            result = run_gate(root, "validate_verification")
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn("reads 'skipped' - expected `persistence-audit.md` or `n/a - <reason>`", result.stdout)
+
     def test_verification_rejects_audit_beside_na(self) -> None:
         with tempfile.TemporaryDirectory() as raw:
             root = Path(raw)
