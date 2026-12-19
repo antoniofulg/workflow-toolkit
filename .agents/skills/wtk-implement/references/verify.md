@@ -291,7 +291,7 @@ After a passing report, the coordinator runs the feature's
 
 A later round is scoped by two things: **the fix's diff, and every verdict that was not PASS.**
 Anything else carries forward. Re-running a whole review to reconfirm what a fix could not have
-touched is the cost the three-round bound multiplies by three.
+touched is a cost every extra round pays again.
 
 Rerun only evidence invalidated by the fix's causal delta. Reuse other proofs after independently
 checking their tested code, transitive dependencies, fixtures, configuration and relevant runtime.

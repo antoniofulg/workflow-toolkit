@@ -841,6 +841,7 @@ def test_verifier_rounds_halt_on_stall_not_on_a_count() -> None:
         text = (SKILLS / relative).read_text(encoding="utf-8")
         assert owns(relative, "re-verify without asking", "closes gaps", "review-rounds.md#escalation"), relative
         assert "bounded to **three** rounds" not in text, relative
+        assert "three-round bound" not in text, relative
 
 
 if __name__ == "__main__":
