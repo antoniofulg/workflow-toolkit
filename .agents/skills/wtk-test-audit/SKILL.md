@@ -4,7 +4,7 @@ description: Audit a whole test suite for cost and flakiness from CI data and cl
 license: CC-BY-4.0
 metadata:
   author: Antonio Fulgêncio
-  version: '8.0.0'
+  version: '8.1.0'
 ---
 
 # Test audit

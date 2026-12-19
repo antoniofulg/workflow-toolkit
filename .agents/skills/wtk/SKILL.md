@@ -4,7 +4,7 @@ description: Choose a Workflow Toolkit route for a goal, fix, or workflow questi
 license: CC-BY-4.0
 metadata:
   author: Antonio Fulgêncio
-  version: '8.0.0'
+  version: '8.1.0'
 ---
 
 # Workflow Toolkit

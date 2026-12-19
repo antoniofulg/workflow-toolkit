@@ -194,12 +194,13 @@ the pictures.
 - **Verdict:** exact spacing, shade and type weight are a note on a `same` row. One `differs` row
   makes the picture `diverges`; otherwise it `matches`. The builder fixes the rows named and nothing
   else.
-- **Round 2:** the builder re-saves every picture at the new `HEAD`; the judge reopens only the
+- **Later rounds:** the builder re-saves every picture at the new `HEAD`; the judge reopens only the
   `differs` rows, marks a `same` row the new picture breaks `differs - regression`, adds nothing
-  else, and sets `**Round**: 2` and the new `**HEAD**`. There is no round 3: what still differs
-  goes to the user.
+  else, raises `**Round**` by one and writes the new `**HEAD**`. Rounds continue without asking
+  while each closes rows; a `differs` row that stalls goes to the user under
+  [escalation](review-rounds.md#escalation).
 - **Gate:** under `ui`, `validate_verification.py` fails without `screens.md`, with any `diverges`
-  verdict, with `**Round**` above 2, or with a `**HEAD**` other than the current one.
+  verdict, or with a `**HEAD**` other than the current one.
 
 ```markdown
 # <Feature> screens

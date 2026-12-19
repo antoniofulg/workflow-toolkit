@@ -33,11 +33,11 @@ What it checks:
   ERROR  - PASS while a Coverage row leaves a member Unproven
   ERROR  - PASS while a binding source records a Contradiction or leaves an element Uncovered
   ERROR  - profile ui with missing, incomplete or non-PASS visual fidelity evidence
-  ERROR  - profile ui with no screens.md, a verdict other than `matches`, a `**Round**` above 2, or a
+  ERROR  - profile ui with no screens.md, a verdict other than `matches`, no `**Round**` line, or a
            `**HEAD**` other than the current one
   ERROR  - no `**Persistence audit**:` line, or one that is neither `persistence-audit.md` nor `n/a - <reason>`
   ERROR  - the line names persistence-audit.md and it is missing, has no `Path` and `Verdict` table, holds a
-           `fails` row, reads a `**Round**` outside 1-3, or was audited at a commit that does not resolve or
+           `fails` row, reads a `**Round**` that is not a whole number from 1, or was audited at a commit that does not resolve or
            that a later commit left behind by changing a file its `Path` column names
   ERROR  - persistence-audit.md exists and the line reads `n/a`
   ERROR  - PASS while a Test policy row's expectation is not met
@@ -76,7 +76,6 @@ MAX_FAULTS = 5
 DISPOSITION_RE = re.compile(r"^(killed|equivalent|arid|accepted)\b\s*(?:[-–—:]\s*(.*))?$", re.IGNORECASE)
 ROUND_RE = re.compile(r"^\**\s*Round\s*\**\s*:\s*\**\s*(\d+)", re.IGNORECASE)
 JUDGED_HEAD_RE = re.compile(r"^\**\s*HEAD\s*\**\s*:\s*\**\s*`?([0-9a-f]{4,40})", re.IGNORECASE)
-MAX_ROUNDS = 2
 AUDIT_LINE_RE = re.compile(r"^\**\s*Persistence audit\s*\**\s*:\s*(.*?)\s*$", re.IGNORECASE)
 AUDIT_ROUND_RE = re.compile(r"^\**\s*Round\s*\**\s*:\s*(.*?)\s*$", re.IGNORECASE)
 AUDIT_NA_RE = re.compile(r"^n/a(?:\s*[-–—]\s*(.*))?$", re.IGNORECASE)
@@ -258,7 +257,7 @@ def _verified_sha_errors(fdir, name, text):
 
 
 def _screens_errors(fdir, name):
-    """screens.md is the screens judge's verdict: it must exist, match, be round 1 or 2, and be current."""
+    """screens.md is the screens judge's verdict: it must exist, match, be a round from 1, and be current."""
     path = os.path.join(fdir, "screens.md")
     if not os.path.isfile(path):
         return [f"{name}: profile is ui but there is no screens.md - a fresh screens judge compares each "
@@ -268,9 +267,9 @@ def _screens_errors(fdir, name):
     errors = []
     rounds = [int(m[1]) for m in (ROUND_RE.match(ln.strip()) for ln in lines) if m]
     if not rounds:
-        errors.append(f"{name}: screens.md has no `**Round**:` line - the judge writes 1, and 2 on the last round")
-    elif rounds[0] > MAX_ROUNDS:
-        errors.append(f"{name}: screens.md reads `**Round**: {rounds[0]}` - there is no round 3; what still differs goes to the user")
+        errors.append(f"{name}: screens.md has no `**Round**:` line - the judge writes 1, and a later round after a fix")
+    elif rounds[0] < 1:
+        errors.append(f"{name}: screens.md reads `**Round**: {rounds[0]}` - `**Round**` must be a whole number from 1")
     judged = next((m[1] for m in (JUDGED_HEAD_RE.match(ln.strip()) for ln in lines) if m), None)
     if not judged:
         errors.append(f"{name}: screens.md names no `**HEAD**` - the judge writes the commit it judged")
@@ -312,16 +311,15 @@ def _audit_stale(fdir, name, judged, paths):
 
 
 def _audit_errors(fdir, name):
-    """persistence-audit.md is the auditor's artifact: round 1-3, a resolvable and current HEAD, no `fails` row."""
+    """persistence-audit.md is the auditor's artifact: a round from 1, a resolvable and current HEAD, no `fails` row."""
     with open(os.path.join(fdir, AUDIT_FILE), encoding="utf-8", errors="replace") as source:
         lines = strip_fences(source.read())
     errors = []
     rounds = [m[1].strip("*` ") for m in (AUDIT_ROUND_RE.match(ln.strip()) for ln in lines) if m]
     if not rounds:
         errors.append(f"{name}: persistence-audit.md has no `**Round**:` line - the auditor writes 1, and a later round after a fix")
-    elif rounds[0] not in ("1", "2", "3"):
-        errors.append(f"{name}: persistence-audit.md reads `**Round**: {rounds[0][:20]}` - `**Round**` must be 1, 2 or 3; "
-                      f"a row still failing at round 3 goes to the user")
+    elif not rounds[0].isdigit() or int(rounds[0]) < 1:
+        errors.append(f"{name}: persistence-audit.md reads `**Round**: {rounds[0][:20]}` - `**Round**` must be a whole number from 1")
     verdicts, paths = 0, set()
     for header, rows in find_tables(lines):
         verdict, path = column(header, "verdict"), column(header, "path")

@@ -167,9 +167,12 @@ def test_screens_resized_tell_is_defined() -> None:
     assert owns(UIUX, "**Resized:**", "reads smaller in the picture", "`differs - resized`")
 
 
-def test_screens_second_round_is_bounded() -> None:
-    assert owns(UIUX, "**Round 2:**", "reopens only the `differs` rows", "`differs - regression`",
-                "There is no round 3")
+def test_screens_later_rounds_halt_on_stall() -> None:
+    assert owns(UIUX, "**Later rounds:**", "reopens only the `differs` rows", "`differs - regression`",
+                "raises `**Round**` by one", "Rounds continue without asking",
+                "a `differs` row that stalls goes to the user", "review-rounds.md#escalation")
+    for banned in ("There is no round 3", "`**Round**` above 2"):
+        assert not owns(UIUX, banned), banned
 
 
 def test_verifier_judges_each_check_test() -> None:
@@ -720,7 +723,9 @@ def test_persistence_rounds() -> None:
     assert owns_in(PERSISTENCE, AUDIT, "**Rounds:**", "Deep Review, QA or ship remediation", "touches a file named in the audit",
                    "adds a data-access path", "re-dispatches the auditor for those rows only")
     assert owns_in(PERSISTENCE, AUDIT, "**Rounds:**", "keeps `**Round**` unless a row fails")
-    assert owns_in(PERSISTENCE, AUDIT, "**Rounds:**", "`fails` row at round 3", "returns to the user")
+    assert owns_in(PERSISTENCE, AUDIT, "**Rounds:**", "Rounds continue without asking",
+                   "a `fails` row that stalls returns to the user", "review-rounds.md#escalation")
+    assert not owns(PERSISTENCE, "`fails` row at round 3")
 
 
 def test_persistence_unproven_is_reported() -> None:
@@ -835,8 +840,8 @@ def test_persistence_auditor_uses_declared_setting() -> None:
 
 
 def test_verifier_rounds_halt_on_stall_not_on_a_count() -> None:
-    assert owns(ROUNDS, "or a Verifier round leaves a gap", "Halt after three attempts (`stall_attempts`)",
-                "on the same fingerprint or Verifier gap without measurable progress")
+    assert owns(ROUNDS, "or a Verifier, persistence-auditor or screens-judge round leaves a gap", "Halt after three attempts (`stall_attempts`)",
+                "on the same fingerprint or gap without measurable progress")
     for relative in ("wtk-lean/references/verify.md", "wtk-implement/references/verify.md"):
         text = (SKILLS / relative).read_text(encoding="utf-8")
         assert owns(relative, "re-verify without asking", "closes gaps", "review-rounds.md#escalation"), relative
