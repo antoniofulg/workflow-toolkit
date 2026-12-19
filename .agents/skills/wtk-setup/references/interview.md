@@ -32,6 +32,8 @@ Adapt only relevant proposals; none becomes binding through inspection alone:
   in [project requirements](../../wtk/references/project-requirements.md#when-content-shaped-loading-is-adopted).
 - Define public contracts, boundary validation, caller authority and recoverable failure/retry behavior.
 - Define integrity, isolation and lifecycle requirements for affected persistence, with the rules of [persistence](../../wtk/references/persistence.md).
+- Read the database engine, data-access library and test runner from the repository and propose a project-owned persistence guideline naming the project's concrete commands to create a disposable test database, seed it, capture issued statements, read a query plan, and build an index without blocking writes.
+- Write no guideline and no `persistence` setting unless the user adopts the proposal; on adoption, write the guideline in the project's owning guidance location and its commands under the `persistence` key of [project settings](../../wtk/references/project-settings.md).
 - Name proportionate evidence for each adopted outcome and keep diagnostics free of secrets.
 - Set branching, delivery/deployment authority and checkout runtime ownership/cleanup expectations.
 

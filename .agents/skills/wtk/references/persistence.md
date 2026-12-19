@@ -81,6 +81,8 @@ It finds; the builder fixes.
 - **Dispatch:** on `fires`, the coordinator sends one fresh non-author auditor in the same turn as the Verifier, under the `verification` stage ([agent selection](agent-selection.md)). On `n/a`, it dispatches none.
 - **Isolation:** the auditor writes only `persistence-audit.md` in the feature directory and keeps throwaway scripts outside the repository. It shows the same `git status --porcelain` output before and after its run.
 - **Database:** every probe runs against a disposable database that the running app and the Verifier do not use. The auditor records its ownership, arms cleanup before startup and reports residue ([runtime lifecycle](runtime-lifecycle.md)).
+- **Project guideline:** read the project's adopted persistence guideline before probing; where none exists, use the defaults of the `persistence` setting.
+- **Setting:** where the `persistence` key is present, use its declared `seed`, `query log`, `plan` and `volume` parts; each absent part takes its default ([project settings](project-settings.md)).
 - **Rows:** one row per changed data-access path and applicable catalog concern, the path as `file:line`.
 - **Method:** `measured` (a probe ran), `plan` (a query plan was read), `static` (code read only).
 - **Verdict:** `holds`, `fails - <category>` or `unproven - <missing capability>`. Every `holds` row with `measured` or `plan` gives the command and the observed values: both query counts, the plan line, or the number of concurrent runs.

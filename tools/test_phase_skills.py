@@ -801,6 +801,39 @@ def test_persistence_database_without_setting() -> None:
     assert owns_in(PERSISTENCE, AUDIT, "**No setting:**", "starts no kind of service the project does not already start")
 
 
+INTERVIEW = "wtk-setup/references/interview.md"
+BASELINE = "Small baseline to propose"
+PERSISTENCE_COMMANDS = ("create a disposable test database", "seed it", "capture issued statements",
+                        "read a query plan", "build an index without blocking writes")
+
+
+def test_setup_proposes_persistence_guideline() -> None:
+    assert owns_in(INTERVIEW, BASELINE, "database engine, data-access library and test runner", "from the repository")
+    assert owns_in(INTERVIEW, BASELINE, "project-owned persistence guideline", "project's concrete commands")
+    for command in PERSISTENCE_COMMANDS:
+        assert owns_in(INTERVIEW, BASELINE, "project-owned persistence guideline", command), command
+
+
+def test_setup_writes_persistence_guideline_only_when_adopted() -> None:
+    assert owns_in(INTERVIEW, BASELINE, "no guideline and no `persistence` setting", "unless the user adopts the proposal")
+    assert owns_in(INTERVIEW, BASELINE, "on adoption", "guideline in the project's owning guidance location")
+    assert owns_in(INTERVIEW, BASELINE, "on adoption", "its commands under the `persistence` key")
+
+
+def test_persistence_auditor_reads_project_guideline() -> None:
+    assert owns_in(PERSISTENCE, AUDIT, "**Project guideline:**", "read the project's adopted persistence guideline",
+                   "before probing")
+    assert owns_in(PERSISTENCE, AUDIT, "**Project guideline:**", "none exists", "use the defaults of the `persistence` setting")
+
+
+def test_persistence_auditor_uses_declared_setting() -> None:
+    assert owns_in(PERSISTENCE, AUDIT, "**Setting:**", "`persistence` key is present", "declared")
+    for part in ("seed", "query log", "plan", "volume"):
+        assert owns_in(PERSISTENCE, AUDIT, "**Setting:**", f"`{part}`"), part
+    assert owns_in(PERSISTENCE, AUDIT, "**Setting:**", "each absent part takes its default",
+                   "[project settings](project-settings.md)")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("-k", dest="pattern")
