@@ -750,6 +750,23 @@ def test_changelog_names_persistence_audit_line() -> None:
     assert "`**Persistence audit**:`" in unreleased and "every Lean verification report" in unreleased
 
 
+def test_persistence_setting_declared() -> None:
+    assert owns(SETTINGS, "- persistence: seed `<command>`; query log `<method>`; plan `<command>`; volume <rows per table>")
+    row = next(block for block in blocks(SETTINGS) if block.startswith("| `persistence` |"))
+    default = row.split("|")[3].lower()
+    assert "the stack's own test database, fixtures and query log" in default, default
+    assert "10,000 rows per touched table" in default, default
+    assert "a probe with no available capability yields `unproven` rows" in default, default
+    listing = (ROOT / "tools/shared/tests/qa-skills.test.ts").read_text(encoding="utf-8")
+    keys = next(line for line in listing.splitlines() if '"commit validator"' in line or '"test-audit"' in line)
+    declared = listing[listing.index("for (const key of ["):listing.index("]) {", listing.index("for (const key of ["))]
+    assert '"persistence"' in declared, keys
+
+
+def test_setup_lists_persistence_setting() -> None:
+    assert owns("wtk-setup/references/interview.md", "| WTK settings |", "`persistence`")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("-k", dest="pattern")

@@ -1030,7 +1030,7 @@ describe("testing policy", () => {
     const settings = readRepositoryFile(owner);
     expect(settings).toMatch(/^## wtk-settings$/m);
     for (const key of ["tiers", "mutation", "quarantine", "qa root", "compatibility", "language",
-      "commit validator", "execution metrics", "merge", "deep review", "test-review scopes", "test-audit"]) {
+      "commit validator", "execution metrics", "merge", "deep review", "test-review scopes", "test-audit", "persistence"]) {
       expect(settings).toContain(`\`${key}\``);
     }
     const linksTo = (path: string) =>

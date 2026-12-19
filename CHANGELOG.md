@@ -12,6 +12,8 @@ All notable changes to this project are documented here.
 - From this release, every Lean verification report requires the `**Persistence audit**:` line, naming
   `persistence-audit.md` or `n/a - <reason>`; `validate_verification.py` exits 1 on a report without
   it. Add the line to a report written before this change.
+- The optional `persistence` key in `## wtk-settings` declares the seed, query log, plan and volume
+  the auditor uses; `wtk-setup` proposes a project persistence guideline and records adopted commands.
 
 ## [7.1.0] - 2026-12-16
 
