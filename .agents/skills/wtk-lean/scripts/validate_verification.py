@@ -35,6 +35,11 @@ What it checks:
   ERROR  - profile ui with missing, incomplete or non-PASS visual fidelity evidence
   ERROR  - profile ui with no screens.md, a verdict other than `matches`, a `**Round**` above 2, or a
            `**HEAD**` other than the current one
+  ERROR  - no `**Persistence audit**:` line, or one that is neither `persistence-audit.md` nor `n/a - <reason>`
+  ERROR  - the line names persistence-audit.md and it is missing, has no `Path` and `Verdict` table, holds a
+           `fails` row, reads a `**Round**` outside 1-3, or was audited at a commit that does not resolve or
+           that a later commit left behind by changing a file its `Path` column names
+  ERROR  - persistence-audit.md exists and the line reads `n/a`
   ERROR  - PASS while a Test policy row's expectation is not met
   ERROR  - the report's profile does not match the one checks.md was approved under
   ERROR  - profile ui, but the report carries no binding-sources section (step 1 vanished)
@@ -72,6 +77,10 @@ DISPOSITION_RE = re.compile(r"^(killed|equivalent|arid|accepted)\b\s*(?:[-–—
 ROUND_RE = re.compile(r"^\**\s*Round\s*\**\s*:\s*\**\s*(\d+)", re.IGNORECASE)
 JUDGED_HEAD_RE = re.compile(r"^\**\s*HEAD\s*\**\s*:\s*\**\s*`?([0-9a-f]{4,40})", re.IGNORECASE)
 MAX_ROUNDS = 2
+AUDIT_LINE_RE = re.compile(r"^\**\s*Persistence audit\s*\**\s*:\s*(.*?)\s*$", re.IGNORECASE)
+AUDIT_ROUND_RE = re.compile(r"^\**\s*Round\s*\**\s*:\s*(.*?)\s*$", re.IGNORECASE)
+AUDIT_NA_RE = re.compile(r"^n/a(?:\s*[-–—]\s*(.*))?$", re.IGNORECASE)
+AUDIT_FILE = "persistence-audit.md"
 VERIFIED_SHA_RE = re.compile(r"^verified_sha[ \t]*:[ \t]*`?(.*?)`?[ \t]*$", re.MULTILINE)
 FULL_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 UNMET_RE = re.compile(r"\b(no|not met|unmet|fail|failed|gap)\b", re.IGNORECASE)
@@ -281,6 +290,87 @@ def _screens_errors(fdir, name):
     return errors
 
 
+def _audit_stale(fdir, name, judged, paths):
+    """Why an audit written at `judged` no longer holds at HEAD, or None. A later commit that changes only files
+    the audit's `Path` column does not name leaves it standing."""
+    if not _git_head(fdir):
+        return None
+    resolved = _git(fdir, "rev-parse", "--verify", "--quiet", f"{judged}^{{commit}}")
+    if not resolved or resolved.returncode != 0:
+        return f"{name}: persistence-audit.md {judged} does not resolve to a commit - the auditor writes the commit it ran at"
+    head = _git(fdir, "rev-parse", "HEAD")
+    if head.stdout.strip() == resolved.stdout.strip():
+        return None
+    ancestor = _git(fdir, "merge-base", "--is-ancestor", resolved.stdout.strip(), "HEAD")
+    diff = _git(fdir, "diff", "--name-only", "--no-renames", "--relative", f"{resolved.stdout.strip()}..HEAD")
+    if not ancestor or ancestor.returncode != 0 or not diff or diff.returncode != 0:
+        return f"{name}: persistence-audit.md audited {judged}, which is not an ancestor of HEAD - the auditor runs again"
+    hit = [path for path in diff.stdout.splitlines() if path.strip() in paths]
+    if hit:
+        return (f"{name}: persistence-audit.md audited {judged} and HEAD is {_git_head(fdir)}, and "
+                f"{', '.join(hit[:3])} changed since - the auditor runs again for those rows")
+    return None
+
+
+def _audit_errors(fdir, name):
+    """persistence-audit.md is the auditor's artifact: round 1-3, a resolvable and current HEAD, no `fails` row."""
+    with open(os.path.join(fdir, AUDIT_FILE), encoding="utf-8", errors="replace") as source:
+        lines = strip_fences(source.read())
+    errors = []
+    rounds = [m[1].strip("*` ") for m in (AUDIT_ROUND_RE.match(ln.strip()) for ln in lines) if m]
+    if not rounds:
+        errors.append(f"{name}: persistence-audit.md has no `**Round**:` line - the auditor writes 1, and a later round after a fix")
+    elif rounds[0] not in ("1", "2", "3"):
+        errors.append(f"{name}: persistence-audit.md reads `**Round**: {rounds[0][:20]}` - `**Round**` must be 1, 2 or 3; "
+                      f"a row still failing at round 3 goes to the user")
+    verdicts, paths = 0, set()
+    for header, rows in find_tables(lines):
+        verdict, path = column(header, "verdict"), column(header, "path")
+        if verdict is None or path is None:
+            continue
+        for row in rows:
+            verdicts += 1
+            cell = row[verdict].strip("` ") if verdict < len(row) else ""
+            where = row[path].strip("` ") if path < len(row) else ""
+            paths.add(re.sub(r":\d+(?:-\d+)?$", "", where))
+            if cell.lower().startswith("fails"):
+                errors.append(f"{name}: persistence-audit.md - '{where[:50]}' reads `{cell[:40]}` - the builder fixes it, then the auditor re-measures")
+            elif not re.match(r"(holds|unproven)\b", cell, re.IGNORECASE):
+                errors.append(f"{name}: persistence-audit.md - '{where[:50]}' reads {cell[:30]!r} - expected holds, fails - <category> or unproven - <missing capability>")
+    if not verdicts:
+        errors.append(f"{name}: persistence-audit.md has no table with `Path` and `Verdict` columns and a row")
+    judged = next((m[1] for m in (JUDGED_HEAD_RE.match(ln.strip()) for ln in lines) if m), None)
+    if not judged:
+        errors.append(f"{name}: persistence-audit.md names no `**HEAD**` - the auditor writes the commit it ran at")
+    else:
+        stale = _audit_stale(fdir, name, judged, paths)
+        if stale:
+            errors.append(stale)
+    return errors
+
+
+def _persistence_errors(fdir, name, lines):
+    """The `**Persistence audit**:` line copies the coordinator's decision; the audit file must agree with it."""
+    values = [m[1].strip("`* ") for m in (AUDIT_LINE_RE.match(ln.strip()) for ln in lines) if m]
+    exists = os.path.isfile(os.path.join(fdir, AUDIT_FILE))
+    if not values:
+        return [f"{name}: verification.md has no `**Persistence audit**:` line - copy the coordinator's decision: "
+                f"`persistence-audit.md` or `n/a - <reason>`"]
+    value = values[0]
+    na = AUDIT_NA_RE.match(value)
+    if value == AUDIT_FILE:
+        if not exists:
+            return [f"{name}: `**Persistence audit**:` names persistence-audit.md but the feature has none - dispatch the auditor"]
+        return _audit_errors(fdir, name)
+    if not na:
+        return [f"{name}: `**Persistence audit**:` reads {value[:40]!r} - expected `persistence-audit.md` or `n/a - <reason>`"]
+    if not usable_value(na[1] or ""):
+        return [f"{name}: `**Persistence audit**:` reads n/a with no reason - write `n/a - <reason>`"]
+    if exists:
+        return [f"{name}: persistence-audit.md exists but the line reads n/a - an auditor ran, so name the file"]
+    return []
+
+
 def _proof_counts(checks_lines):
     """{check id: number of `Proof:` lines} outside fenced blocks."""
     counts, current = {}, None
@@ -398,6 +488,7 @@ def _check_feature(fdir, name):
 
     errors += _verified_sha_errors(fdir, name, text)
     errors += _proofs_errors(fdir, name, _checks_context(fdir)[2])
+    errors += _persistence_errors(fdir, name, lines)
 
     if verdict != "pass":
         return errors, warnings
