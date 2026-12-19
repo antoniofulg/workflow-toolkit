@@ -767,6 +767,40 @@ def test_setup_lists_persistence_setting() -> None:
     assert owns("wtk-setup/references/interview.md", "| WTK settings |", "`persistence`")
 
 
+def test_persistence_duplicate_probe() -> None:
+    assert owns_in(PERSISTENCE, AUDIT, "**Duplicate probe:**", "records the statements", "one request or job execution")
+    assert owns_in(PERSISTENCE, AUDIT, "**Duplicate probe:**", "same statement with the same parameters",
+                   "more than once", "`fails - duplicate`")
+
+
+def test_persistence_overfetch_probe() -> None:
+    assert owns_in(PERSISTENCE, AUDIT, "**Overfetch probe:**", "separate lookups", "one join or one batched statement",
+                   "`fails - overfetch`")
+    assert owns_in(PERSISTENCE, AUDIT, "**Overfetch probe:**", "fetched column no caller reads", "`fails - overfetch`")
+    assert owns_in(PERSISTENCE, AUDIT, "**Overfetch probe:**", "names the replacing statement")
+
+
+def test_persistence_atomicity_probe() -> None:
+    assert owns_in(PERSISTENCE, AUDIT, "**Atomicity probe:**", "two or more writes", "single outcome")
+    assert owns_in(PERSISTENCE, AUDIT, "**Atomicity probe:**", "injects a failure between the writes")
+    assert owns_in(PERSISTENCE, AUDIT, "**Atomicity probe:**", "any of those writes remains", "`fails - atomicity`")
+
+
+def test_persistence_repeated_use_probe() -> None:
+    assert owns_in(PERSISTENCE, AUDIT, "**Repeated-use probe:**", "writes rows", "reads a table its own use grows",
+                   "50 times", "rows accumulate")
+    assert owns_in(PERSISTENCE, AUDIT, "**Repeated-use probe:**", "call 50 issues more queries than call 1", "`fails - growth`")
+    assert owns_in(PERSISTENCE, AUDIT, "**Repeated-use probe:**", "call 50 returns more rows than call 1",
+                   "no limit in the statement", "`fails - unbounded`")
+
+
+def test_persistence_database_without_setting() -> None:
+    assert owns_in(PERSISTENCE, AUDIT, "**No setting:**", "no `persistence` setting", "creates the disposable database",
+                   "existing test-database mechanism and migrations")
+    assert owns_in(PERSISTENCE, AUDIT, "**No setting:**", "seed scripts outside the repository")
+    assert owns_in(PERSISTENCE, AUDIT, "**No setting:**", "starts no kind of service the project does not already start")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("-k", dest="pattern")
