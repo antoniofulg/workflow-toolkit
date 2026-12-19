@@ -4,6 +4,7 @@
 
 * **Ingestion**: Added [Persistence audit beside the Verifier](/decisions/persistence-audit.md) from the maintainer's decisions on the audit, on who fixes, and on Verifier fix rounds halting on a stall.
 * **Lint**: Re-read the sources the persistence audit changed and refreshed `last_modified` in [Artifact ownership](/design/artifact-ownership.md), [Workflow Toolkit contract](/decisions/workflow-toolkit-contract.md), [QA at feature close](/decisions/qa-at-feature-close.md), [Deep review cadence](/decisions/deep-review-cadence.md), [Upstream adoption](/decisions/upstream-adoption.md) and [Fix verification](/decisions/fix-verification.md); no claim changed.
+* **Lint**: Tightened [Persistence audit beside the Verifier](/decisions/persistence-audit.md) so each claim cites the source that states it: the approved plan, the gate script and the maintainer record.
 
 ## 2026-12-16
 
