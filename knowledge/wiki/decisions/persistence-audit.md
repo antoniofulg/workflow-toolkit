@@ -55,7 +55,7 @@ receipt.[^plan]
 | Who measures? | A fresh non-author auditor, dispatched by the coordinator in the Verifier's turn when the diff changes a data-access path.[^persistence] | A Verifier step: the Verifier runs read-only, the coordinator owns dispatch, and the probes need a database runtime. A Deep Review sweep: sweep reviewers are read-only and sweeps are rejected under three cohorts.[^plan] |
 | Who fixes? | The implementer, always. The auditor proposes the literal fix and measures again.[^maintainer] | An auditor that applies its own fixes: verification-side agents fix nothing.[^plan] |
 | Who decides it applies? | The coordinator alone, from the diff. The Verifier copies the decision into the report and challenges it with one `file:line`.[^lean-verify] | Two decisions made in the same turn, with no resolution when the coordinator and the Verifier disagree.[^plan] |
-| What if nothing can be measured? | The row is `unproven`; it passes the gate and is listed in the report and the delivery notes.[^maintainer] | None recorded: the maintainer chose between passing and failing such a row.[^maintainer] |
+| What if nothing can be measured? | The row is `unproven`; it passes the gate and is listed in the report and the delivery notes.[^maintainer] | None recorded. |
 | Where do stack details live? | In the project: `wtk-setup` proposes a guideline with concrete commands, written only when adopted;[^maintainer] the `persistence` setting holds the commands.[^settings] | Per-stack guideline templates shipped inside the toolkit.[^plan] |
 
 The auditor is a second judge, as the screens judge is; the
@@ -95,6 +95,6 @@ rounds features need.[^maintainer]
 [^persistence]: The trigger, isolation, probes, verdict vocabulary, fix route and rounds.
 [^lean-verify]: The header line, the Verifier's challenge rule and "What fails the feature".
 [^review-rounds]: The `## Escalation` section.
-[^gate]: `_audit_stale`: stale only when the diff from the audited commit names an audited file.
+[^gate]: `_audit_stale`: stale when the diff from the audited commit names an audited file, or when the audited commit does not resolve to a commit git can diff against `HEAD`.
 [^plan]: Problem, Flow, Impact, `Landing` doors 1 to 4 with rejected alternatives, `Out of scope`, criterion 29 and the plan review receipt (B-002, N-001).
 [^settings]: The `persistence` key and its default.
