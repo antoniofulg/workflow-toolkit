@@ -15,6 +15,12 @@ All notable changes to this project are documented here.
 - The optional `persistence` key in `## wtk-settings` declares the seed, query log, plan and volume
   the auditor uses; `wtk-setup` proposes a project persistence guideline and records adopted commands.
 
+### Changed
+
+- Verifier fix rounds no longer stop at a fixed count of three. The coordinator keeps routing gaps to
+  the builder and re-verifying while each round closes gaps, and halts under the `stall_attempts`
+  rule in `review-rounds.md` only when the same gap makes no measurable progress.
+
 ## [7.1.0] - 2026-12-16
 
 ### Added

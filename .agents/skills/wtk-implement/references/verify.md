@@ -281,8 +281,8 @@ any check without a located `file:line` all mean the work is not done.
 because it does not feel that way: a substring missing from a CTA reads as a defect, while "01 is
 a different composition" reads as feedback. The second one is the larger failure and the one that
 survives to production, so it carries a FAIL and it survives to the last round rather than
-softening into a note somewhere around round two. Route gaps back as fixes and re-verify, bounded to **three** rounds before
-escalating to the user.
+softening into a note somewhere around round two. Route gaps back as fixes and re-verify without asking, for as long as each
+round closes gaps; halt under [escalation](../../wtk/references/review-rounds.md#escalation) only when the same gap stalls.
 
 After a passing report, the coordinator runs the feature's
 [Deep Review](../../wtk/references/review-rounds.md#deep-review-on-every-feature) before QA and delivery.

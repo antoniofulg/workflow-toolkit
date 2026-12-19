@@ -834,6 +834,15 @@ def test_persistence_auditor_uses_declared_setting() -> None:
                    "[project settings](project-settings.md)")
 
 
+def test_verifier_rounds_halt_on_stall_not_on_a_count() -> None:
+    assert owns(ROUNDS, "or a Verifier round leaves a gap", "Halt after three attempts (`stall_attempts`)",
+                "on the same fingerprint or Verifier gap without measurable progress")
+    for relative in ("wtk-lean/references/verify.md", "wtk-implement/references/verify.md"):
+        text = (SKILLS / relative).read_text(encoding="utf-8")
+        assert owns(relative, "re-verify without asking", "closes gaps", "review-rounds.md#escalation"), relative
+        assert "bounded to **three** rounds" not in text, relative
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("-k", dest="pattern")

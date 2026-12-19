@@ -390,7 +390,7 @@ describe("canonical QA skills", () => {
     expect(remediation).toContain("While a remediation check leaves a Critical/Major open");
     expect(remediation).toContain("run its scoped gate after every attempt");
     expect(remediation).toContain(
-      "Halt after three attempts (`stall_attempts`) on the same fingerprint without measurable progress",
+      "Halt after three attempts (`stall_attempts`) on the same fingerprint or Verifier gap without measurable progress",
     );
     expect(remediation).toContain("If the gate is unavailable, halt immediately");
     expect(remediation.indexOf("While a remediation check leaves a Critical/Major open")).toBeLessThan(

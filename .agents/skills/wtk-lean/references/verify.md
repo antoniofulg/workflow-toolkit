@@ -329,8 +329,9 @@ it does not feel that way: a missing substring in a CTA reads as a defect while 
 different composition" reads as feedback. The second is the larger failure and the one that survives
 to production, so it carries a FAIL to the last round rather than softening into a note.
 
-Route gaps back to an implementer as fix work and re-verify, bounded to **three** rounds before
-escalating to the user. A `fails` row in `persistence-audit.md` routes back the same way.
+Route gaps back to an implementer as fix work and re-verify without asking, for as long as each round
+closes gaps; halt under [escalation](../../wtk/references/review-rounds.md#escalation) only when the
+same gap stalls. A `fails` row in `persistence-audit.md` routes back the same way.
 
 After a passing report, the coordinator runs the feature's
 [Deep Review](../../wtk/references/review-rounds.md#deep-review-on-every-feature) before QA and delivery.

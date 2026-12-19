@@ -127,7 +127,7 @@ Batch aggressively. One commit per remediation batch is already the commit rule,
 
 ## Escalation
 
-While a remediation check leaves a Critical/Major open, finish approved remediation and run its scoped gate after every attempt; the fix needs no new approval. Halt after three attempts (`stall_attempts`) on the same fingerprint without measurable progress, such as a shrinking failing-test set, report the attempt count and fixes tried, and return to the user without delivery. If the gate is unavailable, halt immediately. wtk-ship uses the same halt contract.
+While a remediation check leaves a Critical/Major open, or a Verifier round leaves a gap, finish approved remediation and run its scoped gate after every attempt; the fix needs no new approval. Halt after three attempts (`stall_attempts`) on the same fingerprint or Verifier gap without measurable progress, such as a shrinking failing-test set, report the attempt count and fixes tried, and return to the user without delivery. If the gate is unavailable, halt immediately. wtk-ship uses the same halt contract.
 
 ## Requirement and contract parity
 
