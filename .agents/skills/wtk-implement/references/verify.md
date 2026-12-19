@@ -221,7 +221,7 @@ Write `.checks/<feature>.verified.md`. Lead with the verdict.
 **Round**: 1 - full
 **Verifier**: independent sub-agent (author != verifier)
 **Quarantined tests**: none (or each test with its owner, cap and expiry)
-**Persistence audit**: persistence-audit.md (or `n/a - <reason>`)
+**Persistence audit**: .checks/<feature>.persistence-audit.md (or `n/a - <reason>`)
 
 ## Binding sources
 

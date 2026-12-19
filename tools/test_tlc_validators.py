@@ -1140,6 +1140,29 @@ class WorkflowValidatorTests(unittest.TestCase):
             self.assertEqual(unknown.returncode, 1, unknown.stdout + unknown.stderr)
             self.assertIn("deadbee does not resolve to a commit", unknown.stdout)
 
+    def test_persistence_audit_rejects_commit_git_cannot_diff(self) -> None:
+        with tempfile.TemporaryDirectory() as raw:
+            root = Path(raw)
+            feature, head = self._verified(root)
+            self._audit(feature, head, [AUDIT_HOLDS])
+            (root / "docs.md").write_text("later\n", encoding="utf-8")
+            commit_all(root)
+            self._restamp(feature)
+            audited = subprocess.run(["git", "rev-parse", head], cwd=root, capture_output=True, text=True, check=True).stdout.strip()
+            tree = subprocess.run(["git", "rev-parse", f"{audited}^{{tree}}"], cwd=root, capture_output=True, text=True,
+                                  check=True).stdout.strip()
+            loose = root / ".git" / "objects" / tree[:2] / tree[2:]
+            self.assertTrue(loose.is_file(), "the audited tree must be a loose object")
+            loose.chmod(0o644)
+            loose.unlink()
+            resolves = subprocess.run(["git", "rev-parse", "--verify", f"{audited}^{{commit}}"], cwd=root, capture_output=True)
+            self.assertEqual(resolves.returncode, 0)
+            diffs = subprocess.run(["git", "diff", "--name-only", f"{audited}..HEAD"], cwd=root, capture_output=True)
+            self.assertNotEqual(diffs.returncode, 0)
+            result = run_gate(root, "validate_verification")
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn("git can diff against HEAD", result.stdout)
+
     def test_persistence_audit_head_off_ancestry_follows_the_diff(self) -> None:
         git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false"]
         for touched, accepted in (("docs.md", True), ("src/orders.py", False)):
